@@ -168,6 +168,17 @@ footer{font-size:15px;color:var(--g600);margin:28px 4px 0;line-height:1.6}
 .warn{background:var(--red-bg);color:var(--red-ink);font-weight:600;border-radius:16px;padding:14px 18px;font-size:16px;margin-bottom:14px}
 .ptitle{display:none}
 
+.pk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:22px}
+.pk button{background:var(--g100);border-radius:18px;padding:20px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .12s}
+.pk button:hover{background:var(--blue-bg)}.pk button:active{transform:scale(.97)}
+.pk b{font-size:24px;font-weight:700;color:var(--g900)}.pk span{font-size:15px;color:var(--g600)}
+.pk em{font-style:normal;font-size:16px;font-weight:700;color:var(--blue-ink);margin-top:8px}.pk em.z{color:var(--g600);font-weight:500}
+.ld{height:6px;border-radius:3px;background:var(--g100);overflow:hidden;margin-top:22px}
+.ld i{display:block;width:35%;height:100%;border-radius:3px;background:var(--blue);animation:ld 1.1s ease-in-out infinite}
+@keyframes ld{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
+.sk i{display:block;height:20px;border-radius:8px;background:var(--g100);margin:14px 0}.sk i:nth-child(2){width:80%}.sk i:nth-child(3){width:55%}
+@media(max-width:720px){.pk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 /* 리포트 탭 */
 .ckr{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .ck{min-height:50px;border-radius:14px;padding:0 18px;background:var(--g100);color:var(--g700);font-weight:600;font-size:16px}
@@ -503,7 +514,7 @@ function carNotes(a,ppl){
 
 /* ==================== 4. 화면 ==================== */
 var $=function(i){return document.getElementById(i);};
-var S={demo:false,code:'',data:null,ppl:[],cls:0,tab:'sum',open:{},filter:'all',assign:{},dirty:{},edit:{},form:{},msg:''};
+var S={demo:false,code:'',data:null,ppl:[],cls:0,tab:'sum',open:{},filter:'all',assign:{},dirty:{},edit:{},cache:{},sessions:null,wait:false,form:{},msg:''};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';';});}
 function hl(t){return t.replace(/\*([^*]+)\*/g,'<b class="key">$1</b>');}
 function plain(t){return t.replace(/\*/g,'');}
@@ -516,29 +527,58 @@ function call(o){
 }
 var ERR={code:'접속코드가 맞지 않아요.',locked:'여러 번 틀려서 잠시 잠겼어요. 10분 뒤에 다시 시도해 주세요.',no_code:'서버에 접속코드(DASH_CODE)가 설정되지 않았어요.'};
 var reqNo=0;
-function load(key,quiet){
-  var my=++reqNo;
+// 한 번 본 기수는 기억해 두었다가 바로 보여주고, 최근 기수는 미리 받아 둠
+function load(key,quiet,fresh){
+  var my=++reqNo,hit=!quiet&&!fresh&&key&&S.cache[key];
+  if(hit){apply(hit,false,true);quiet=true;}
+  else if(!quiet&&S.data&&key&&key!==S.data.key)showLoading(key);
   return call({type:'view',key:key||''}).then(function(d){
     if(my!==reqNo)return;
     if(!d||d.error||!d.sessions){
       if(!S.data){store('carbti_code',null);$('gateErr').textContent=ERR[d&&d.error]||'서버 응답을 읽지 못했어요. Apps Script를 v11로 배포했는지 확인해 주세요.';}
-      else warn(ERR[d&&d.error]||'새 응답을 불러오지 못했어요.');
+      else{back();warn(ERR[d&&d.error]||'새 응답을 불러오지 못했어요.');}
       return;
     }
     if(!S.demo)store('carbti_code',S.code);
-    var changed=!S.data||S.data.key!==d.key;
-    S.data=d;S.ppl=buildPeople(d.rows);
-    if(changed){S.cls=0;S.open={};S.filter='all';S.msg='';}
-    Object.keys(d.assigns||{}).forEach(function(k){if(!S.dirty[k])S.assign[k]=d.assigns[k];});
-    $('gate').hidden=true;$('app').hidden=false;$('demoTag').hidden=!S.demo;warn('');
-    renderSess();
-    // 자동 새로고침 때 입력 중인 양식은 건드리지 않음
-    if(quiet&&S.tab==='car')renderCarOut();else if(!(quiet&&(S.tab==='qr'||S.tab==='rep')))render();
+    var old=S.cache[d.key],same=quiet&&old&&JSON.stringify(old.rows)===JSON.stringify(d.rows);
+    S.cache[d.key]=d;S.sessions=d.sessions;
+    if(same&&!hit){warn('');return;}
+    if(same){S.data=d;warn('');renderSess();return;}
+    apply(d,quiet,false);
+    prefetch();
   }).catch(function(){
     if(my!==reqNo)return;
     var m='서버에 연결하지 못했어요. 인터넷 연결과 Apps Script 배포 상태를 확인해 주세요.';
-    if(S.data)warn(m);else $('gateErr').textContent=m;
+    if(S.data){back();warn(m);}else $('gateErr').textContent=m;
   });
+}
+function apply(d,quiet,cached){
+  var changed=!S.data||S.data.key!==d.key;
+  S.wait=false;S.data=d;if(S.sessions)d.sessions=S.sessions;S.ppl=buildPeople(d.rows);
+  if(changed){S.cls=isClsCourse()?recall(d.key):0;S.open={};S.filter='all';S.msg='';}
+  Object.keys(d.assigns||{}).forEach(function(k){if(!S.dirty[k]&&!(cached&&S.assign[k]))S.assign[k]=d.assigns[k];});
+  $('gate').hidden=true;$('app').hidden=false;$('demoTag').hidden=!S.demo;warn('');
+  renderSess();
+  // 자동 새로고침 때 입력 중인 양식은 건드리지 않음
+  if(quiet&&S.tab==='car'&&S.cls!==null)renderCarOut();else if(!(quiet&&(S.tab==='qr'||S.tab==='rep')))render();
+}
+function showLoading(key){
+  var s=S.data.sessions.filter(function(x){return x.key===key;})[0];S.wait=true;
+  if(s)$('sessTitle').textContent=dlabel(s.date)+' '+s.course;
+  $('cls').hidden=true;
+  $('view').innerHTML='<div class="card loadc" role="status"><p class="big">'+(s?s.n+'명의 응답을<br>불러오고 있어요':'불러오고 있어요')+'</p><div class="ld"><i></i></div></div><div class="card sk"><i></i><i></i><i></i></div>';
+}
+function back(){if(S.wait){S.wait=false;renderSess();render();}}
+var preOn=false;
+function prefetch(){
+  if(preOn||S.demo)return;preOn=true;
+  var q=S.data.sessions.filter(function(x){return x.n>=3&&!S.cache[x.key];}).slice(0,6);
+  (function next(){
+    var x=q.shift();if(!x)return;
+    if(S.wait){q.unshift(x);setTimeout(next,700);return;}
+    if(S.cache[x.key]){next();return;}
+    call({type:'view',key:x.key}).then(function(d){if(d&&d.rows&&d.key===x.key){if(!S.cache[x.key])S.cache[x.key]=d;next();}}).catch(function(){});
+  })();
 }
 function warn(m){$('warn').hidden=!m;$('warn').textContent=m;}
 function dlabel(d){var p=d.split('-');return (p[0]===String(new Date().getFullYear())?'':p[0].slice(2)+'년 ')+(+p[1])+'월 '+(+p[2])+'일';}
@@ -548,20 +588,31 @@ function renderSess(){
   var c=sess();$('sessTitle').textContent=c?dlabel(c.date)+' '+c.course:'아직 응답이 없어요';
   $('sess').innerHTML=big.map(op).join('')+(sm.length?'<optgroup label="응답 2명 이하">'+sm.map(op).join('')+'</optgroup>':'');
 }
-// 개인택시양수처럼 번호가 여러 반에 걸치면 32명 단위로 반을 나눠 봄
-function classes(){
-  var c={};S.ppl.forEach(function(p){if(p.no>=1&&p.no<=128){var b=Math.ceil(p.no/32);c[b]=(c[b]||0)+1;}});
-  return Object.keys(c).map(Number).filter(function(b){return c[b]>=5;});
+// 개인택시양수교육은 32명씩 A~D반. D반은 129번, 130번처럼 조금 넘는 번호까지 포함
+var CLS=['','A','B','C','D'],CLS_MAX=140;
+function isClsCourse(){return !!(S.data&&/개인택시양수/.test(S.data.key));}
+function clsOf(no){return no>=1&&no<=CLS_MAX?Math.min(4,Math.ceil(no/32)):0;}
+function clsName(){return S.cls?' '+CLS[S.cls]+'반':'';}
+// 번호를 다시 확인해야 하는 응답: 번호 없음, 번호 중복, 개인택시양수에서 있을 수 없는 번호
+function odd(p){return !p.no||p.dup||(isClsCourse()&&p.no>CLS_MAX);}
+function recall(key){try{var m=JSON.parse(localStorage.getItem('carbti_cls')||'{}');return key in m?m[key]:null;}catch(e){return null;}}
+function remember(key,c){try{var m=JSON.parse(localStorage.getItem('carbti_cls')||'{}');delete m[key];m[key]=c;var k=Object.keys(m);if(k.length>30)delete m[k[0]];localStorage.setItem('carbti_cls',JSON.stringify(m));}catch(e){}}
+function cur(){return S.cls?S.ppl.filter(function(p){return clsOf(p.no)===S.cls;}):S.ppl;}
+function renderPick(){
+  var n=[0,0,0,0,0];S.ppl.forEach(function(p){n[clsOf(p.no)]++;});
+  $('view').innerHTML='<section class="card"><p class="big">몇 반을 볼까요?</p><p class="desc">고른 반은 이 기기에 기억해 둘게요</p><div class="pk">'+[1,2,3,4].map(function(c){return '<button data-pk="'+c+'"><b>'+CLS[c]+'반</b><span class="num">'+((c-1)*32+1)+(c===4?'번부터':'~'+c*32+'번')+'</span><em class="num'+(n[c]?'':' z')+'">'+(n[c]?'응답 '+n[c]+'명':'응답 없음')+'</em></button>';}).join('')+'</div><button class="btn wide num" data-pk="0" style="margin-top:14px">전체 '+S.ppl.length+'명 함께 보기</button>'+(n[0]?'<p class="msg err num">번호를 잘못 넣은 교육생이 '+n[0]+'명 있어요. 전체 보기의 교육생 탭에서 확인해 주세요</p>':'')+'</section>';
 }
-function cur(){return S.cls?S.ppl.filter(function(p){return Math.ceil(p.no/32)===S.cls;}):S.ppl;}
 function sess(){return S.data.sessions.filter(function(s){return s.key===S.data.key;})[0];}
 function render(){
   document.querySelectorAll('.tabs button').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.tab===S.tab));});
-  var cs=S.data.key&&/개인택시양수/.test(S.data.key)?classes():[];
-  $('cls').hidden=cs.length<2||S.tab==='qr';
-  $('cls').innerHTML=cs.length<2?'':[0].concat(cs).map(function(b){return '<button class="chip" data-cls="'+b+'" aria-pressed="'+(S.cls===b)+'">'+(b?b+'반 '+((b-1)*32+1)+'~'+b*32+'번':'전체')+'</button>';}).join('');
+  var on=isClsCourse()&&S.ppl.length&&S.cls!==null&&S.tab!=='qr';
+  $('cls').hidden=!on;
+  $('cls').innerHTML=!on?'':[1,2,3,4,0].map(function(b){return '<button class="chip" data-cls="'+b+'" aria-pressed="'+(S.cls===b)+'">'+(b?CLS[b]+'반':'전체')+'</button>';}).join('');
+  var c0=sess();if(c0)$('sessTitle').textContent=dlabel(c0.date)+' '+c0.course+(isClsCourse()?clsName():'');
   if(S.tab==='qr')return renderQr();
   if(!S.ppl.length){$('view').innerHTML='<div class="card empty">아직 응답이 없어요. 접속 QR을 교육생에게 보여 주세요</div>';return;}
+  if(S.cls===null){renderPick();return;}
+  if(!cur().length&&S.tab!=='car'){$('view').innerHTML='<div class="card empty">'+clsName().trim()+'은 아직 응답이 없어요</div>';return;}
   ({sum:renderSum,ppl:renderPpl,car:renderCar,rep:renderRep})[S.tab]();
 }
 var ARROW='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',DOWN=ARROW.replace('M9 6l6 6-6 6','M6 9l6 6 6-6');
@@ -601,16 +652,17 @@ function renderSum(){
 function pts(p,n){return p.shown.length?p.shown.slice(0,n).map(function(f){var k=ITEMS[f.q].k;return f.v===2?'<span class="'+(p.focus?'red':'str')+'">'+k+'</span>':k;}).join(', '):p.ans?'따로 볼 점 없음':'문항 응답 없음';}
 function person(p){
   var id=S.ppl.indexOf(p),o=S.open[id];
-  var r='<div class="row"><button data-p="'+id+'" aria-expanded="'+!!o+'"><span class="no num'+(p.focus?' hot':'')+'">'+(p.no||'?')+'</span><span class="tx"><span class="ty">'+esc(p.type||'-')+(p.dup||!p.no?'<span class="flag">번호 확인</span>':'')+'</span><span class="pt">'+pts(p,3)+'</span></span>'+DOWN+'</button>';
+  var r='<div class="row"><button data-p="'+id+'" aria-expanded="'+!!o+'"><span class="no num'+(p.focus?' hot':'')+'">'+(p.no||'?')+'</span><span class="tx"><span class="ty">'+esc(p.type||'-')+(odd(p)?'<span class="flag">번호 확인</span>':'')+'</span><span class="pt">'+pts(p,3)+'</span></span>'+DOWN+'</button>';
   if(o)r+='<div class="det">'+p.shown.map(function(f){return '<div class="pnt'+(f.v===2&&p.focus?' hot':'')+'"><b>'+ITEMS[f.q].k+'</b><p>'+hl(ITEMS[f.q].watch)+'.</p></div>';}).join('')+
     (p.novice?'<div class="pnt hot"><b>운전 경력 1년 미만</b><p>'+hl('*기본 조작*부터 확인해 주세요')+'.</p></div>':'')+
     (p.dup?'<div class="pnt"><b>번호 확인</b><p>같은 번호로 연령대나 성별이 다른 응답이 있어요. 교육생에게 번호를 물어봐 주세요.</p></div>':'')+
+    (p.no&&!p.dup&&odd(p)?'<div class="pnt"><b>번호 확인</b><p>개인택시양수교육에 없는 번호예요. 교육생에게 번호를 물어봐 주세요.</p></div>':'')+
     (!p.no?'<div class="pnt"><b>번호 확인</b><p>입력한 번호가 '+esc(p.num||'비어 있음')+'이에요.</p></div>':'')+
     '<dl class="info"><div><dt>고른 코스</dt><dd class="'+(p.choice?'blue':'')+'">'+esc(p.choice||'아직 고르지 않았어요')+'</dd></div><div><dt>추천 코스</dt><dd>'+esc(p.rec?p.rec.split(' > ').join(', '):'-')+'</dd></div><div><dt>기본 정보</dt><dd class="num">'+esc([p.age,p.gender,p.career?'경력 '+p.career.replace(' 0개월',''):''].filter(Boolean).join(', ')||'-')+'</dd></div><div><dt>응시 시각</dt><dd class="num">'+esc(p.t)+(p.retake?' (다시 응시함, 첫 응답 기준)':'')+'</dd></div></dl></div>';
   return r+'</div>';
 }
 function renderPpl(){
-  var P=cur(),F={all:['전체',function(){return true;}],focus:['먼저 봐줄 교육생',function(p){return p.focus;}],check:['번호 확인',function(p){return !p.no||p.dup;}],none:['코스 안 고름',function(p){return !p.choice;}]};
+  var P=cur(),F={all:['전체',function(){return true;}],focus:['먼저 봐줄 교육생',function(p){return p.focus;}],check:['번호 확인',odd],none:['코스 안 고름',function(p){return !p.choice;}]};
   var h='<div class="chips">'+Object.keys(F).filter(function(k){return k==='all'||k===S.filter||P.some(F[k][1]);}).map(function(k){return '<button class="chip num" data-f="'+k+'" aria-pressed="'+(S.filter===k)+'">'+F[k][0]+' '+P.filter(F[k][1]).length+'</button>';}).join('')+'</div>';
   var L=P.filter(F[S.filter][1]),hot=L.filter(F.focus[1]),etc=L.filter(function(p){return !p.focus;});
   if(!L.length)h+='<div class="card empty">해당하는 교육생이 없어요</div>';
@@ -618,12 +670,13 @@ function renderPpl(){
   if(etc.length)h+=(hot.length?'<h2 class="sec num">다른 교육생 '+etc.length+'명</h2>':'')+'<div class="card ppl">'+etc.map(person).join('')+'</div>';
   $('view').innerHTML=h;
 }
+function keepAssign(k,a){var c=S.cache[k.split('#')[0]];if(c)(c.assigns=c.assigns||{})[k]=a;}
 function ckey(){return S.data.key+(S.cls?'#'+S.cls:'');}
 function defForm(){
-  var c=sess().course,nums=cur().map(function(p){return p.no;}).filter(function(n){return n>0&&n<=128;}),taxi=/개인택시양수/.test(c);
-  var mid=nums.slice().sort(function(a,b){return a-b;})[Math.floor(nums.length/2)]||1,b=S.cls||Math.ceil(mid/32);
+  var c=sess().course,nums=cur().map(function(p){return p.no;}).filter(function(n){return n>0&&n<=CLS_MAX;}),taxi=/개인택시양수/.test(c);
+  var mid=nums.slice().sort(function(a,b){return a-b;})[Math.floor(nums.length/2)]||1,b=S.cls||Math.min(4,Math.ceil(mid/32)),hi=Math.max.apply(null,nums.concat(128));
   var g=/버스/.test(c)?'중형버스 (401-404호, 411-414호)':/화물/.test(c)?'화물차 (231-238호)':/택시/.test(c)?'K5 (81-89호)':'아반떼 (91-98호)';
-  return {group:g,total:String(taxi?32:Math.max.apply(null,nums.concat(1))),start:String(taxi?(b-1)*32+1:1),miss:'',off:'',mode:'seq'};
+  return {group:g,total:String(taxi?(b===4?hi-96:32):Math.max.apply(null,nums.concat(1))),start:String(taxi?(b-1)*32+1:1),miss:'',off:'',mode:'seq'};
 }
 function renderCar(){
   var k=ckey(),saved=S.assign[k],f=S.form[k]=S.form[k]||(saved?Object.assign({},saved.form):defForm()),taxi=isTaxi(f.group);
@@ -648,7 +701,7 @@ function renderCarOut(){
   el.innerHTML='<section class="card noprint"><p class="big num">'+(hot.length?'<span class="red">'+(hc.length>3?hc.slice(0,3).join(', ')+' 외 '+(hc.length-3)+'대':hc.join(', '))+'</span>에<br>먼저 봐줄 교육생이 있어요':a.cars.length+'대에 '+a.list.length+'명을<br>배정했어요')+'</p>'+
    '<p class="desc num">'+esc(a.form.group.replace(/ \(.*/,''))+' '+a.cars.length+'대, '+a.start+'~'+(a.start+a.total-1)+'번'+(a.form.miss?', 없는 번호 '+esc(a.form.miss):'')+(noAns?'. 진단을 안 한 교육생이 '+noAns+'명 있어요':'')+'</p>'+
    '<div class="acts"><button class="btn p" data-act="ppt">PPT 저장</button><button class="btn s" data-act="print">안내문 인쇄</button><button class="btn" data-act="copy">안내문 복사</button><button class="btn" data-act="csv">CSV 저장</button><button class="btn" data-act="edit">다시 배정</button></div><p class="msg" id="carMsg" role="status">'+esc(prev)+'</p></section>'+
-  '<h2 class="ptitle">'+esc(dlabel(sess().date)+' '+sess().course)+' 차량별 지도 안내</h2><div class="cars">'+N.map(function(c){
+  '<h2 class="ptitle">'+esc(dlabel(sess().date)+' '+sess().course+clsName())+' 차량별 지도 안내</h2><div class="cars">'+N.map(function(c){
     return '<section class="card car"><h3 class="num">'+c.v+'호</h3><div class="say'+(c.hot?' hot':'')+'">'+(c.lead.length?c.lead.map(function(l){return '<p><span class="who num">'+l.no+'번'+(c.hot?' 교육생을 먼저 봐 주세요':' 교육생')+'</span>'+hl(l.w)+'</p>';}).join(''):c.none)+'</div>'+c.seats.map(function(s){
       var f=s.ps.some(function(p){return p.focus;});
       return '<div class="seat"><span class="no num'+(f?' hot':'')+'">'+s.no+'</span><span class="tx">'+(A?'<span class="flag" style="margin:0 6px 0 0">'+(A.has(s.no)?'A조':'B조')+'</span>':'')+(s.ps.length?s.ps.map(function(p){return '<b>'+esc(p.type||'-')+'</b>'+(p.dup?'<span class="flag">번호 확인</span>':'')+'<br>'+pts(p,2);}).join('<br>'):'진단 안 함')+'</span></div>';}).join('')+'</section>';
@@ -657,13 +710,13 @@ function renderCarOut(){
 function doAssign(){
   var a,k=ckey();try{a=makeAssign(Object.assign({},S.form[k]));}catch(e){$('formErr').textContent=e.message;return;}
   $('formErr').textContent='';S.assign[k]=a;S.dirty[k]=true;S.edit[k]=false;renderCarOut();carMsg('저장하고 있어요');window.scrollTo(0,0);
-  call({type:'assign',key:k,assign:a}).then(function(r){if(!r||!r.ok)throw 0;if(S.assign[k]===a)S.dirty[k]=false;carMsg('저장했어요. 휴대폰에서도 같은 배정을 볼 수 있어요');}).catch(function(){carMsg('서버에 저장하지 못해서 이 화면에서만 보여요',true);});
+  call({type:'assign',key:k,assign:a}).then(function(r){if(!r||!r.ok)throw 0;if(S.assign[k]===a)S.dirty[k]=false;keepAssign(k,a);carMsg('저장했어요. 휴대폰에서도 같은 배정을 볼 수 있어요');}).catch(function(){carMsg('서버에 저장하지 못해서 이 화면에서만 보여요',true);});
 }
-function fname(ext){var s=sess();return '차량배정_'+s.date+'_'+s.course+(S.cls?'_'+S.cls+'반':'')+'.'+ext;}
+function fname(ext){var s=sess();return '차량배정_'+s.date+'_'+s.course+(S.cls?'_'+CLS[S.cls]+'반':'')+'.'+ext;}
 function saveBlob(b,n){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);}
 function noteText(a){
   var s=sess();
-  return dlabel(s.date)+' '+s.course+' 차량별 지도 안내\n\n'+carNotes(a,S.ppl).map(function(c){return c.v+'호 ('+c.seats.map(function(x){return x.no;}).join(', ')+'번)\n'+(c.lead.length?c.lead.map(function(l){return l.no+'번'+(c.hot?' 교육생을 먼저 봐 주세요. ':' 교육생은 ')+plain(l.w);}).join('\n'):c.none);}).join('\n\n');
+  return dlabel(s.date)+' '+s.course+clsName()+' 차량별 지도 안내\n\n'+carNotes(a,S.ppl).map(function(c){return c.v+'호 ('+c.seats.map(function(x){return x.no;}).join(', ')+'번)\n'+(c.lead.length?c.lead.map(function(l){return l.no+'번'+(c.hot?' 교육생을 먼저 봐 주세요. ':' 교육생은 ')+plain(l.w);}).join('\n'):c.none);}).join('\n\n');
 }
 function script(u){return new Promise(function(ok,no){var s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=function(){no(new Error('load'));};document.head.appendChild(s);});}
 function photo(n){return fetch('vehicles/'+encodeURIComponent(n)).then(function(r){if(!r.ok)throw 0;return r.blob();}).then(function(b){return new Promise(function(ok){var f=new FileReader();f.onload=function(){var i=new Image();i.onload=function(){ok({d:f.result,r:i.width/i.height});};i.onerror=function(){ok(null);};i.src=f.result;};f.readAsDataURL(b);});}).catch(function(){return null;});}
@@ -701,7 +754,7 @@ function rlist(){return cur().filter(function(p){return p.ans;});}
 var rTimer=null,IMG={};
 function rsave(){
   var k=rkey(),d=S.assign[k];S.dirty[k]=true;clearTimeout(rTimer);
-  rTimer=setTimeout(function(){var sent=JSON.stringify(d);call({type:'assign',key:k,assign:JSON.parse(sent)}).then(function(r){if(!r||!r.ok)throw 0;if(JSON.stringify(S.assign[k])===sent)S.dirty[k]=false;repMsg('저장했어요');}).catch(function(){repMsg('서버에 저장하지 못해서 이 화면에만 남아 있어요',true);});},900);
+  rTimer=setTimeout(function(){var sent=JSON.stringify(d);call({type:'assign',key:k,assign:JSON.parse(sent)}).then(function(r){if(!r||!r.ok)throw 0;if(JSON.stringify(S.assign[k])===sent)S.dirty[k]=false;keepAssign(k,JSON.parse(sent));repMsg('저장했어요');}).catch(function(){repMsg('서버에 저장하지 못해서 이 화면에만 남아 있어요',true);});},900);
 }
 function repMsg(t,err){var m=$('repMsg');if(m){m.textContent=t;m.className='msg'+(err?' err':'');}}
 // 전체 교육생의 유형 비율. 한 번만 불러옴
@@ -746,7 +799,7 @@ function sheet(p,lv){
   var src=n?n.types:{},tot=n?n.n:all.length;if(!n)all.forEach(function(x){src[x.type]=(src[x.type]||0)+1;});
   var L=fill(Object.keys(src).map(function(k){return [k,src[k]];}),TYPES),same=all.filter(function(x){return x.type===p.type;}).length,pc=Math.max(1,Math.round((src[p.type]||0)/tot*100));
   var BS=S.data.base,avg=0;if(BS&&BS.n>=30){RP.forEach(function(r,q){if(r)BS.cnt[q].forEach(function(v,i){if(!ITEMS[q].risk[i])avg+=v;});});avg=(avg/BS.n).toFixed(1);}
-  var F=[];if(n)F.push('전체에서 같은 유형<br><b>100명 중 '+pc+'명</b>');if(all.length>=10)F.push('이번 기수에서 같은 유형<br><b>'+all.length+'명 중 '+same+'명</b>');
+  var F=[];if(n)F.push('전체에서 같은 유형<br><b>100명 중 '+pc+'명</b>');if(all.length>=10)F.push((S.cls?'우리 반':'이번 기수')+'에서 같은 유형<br><b>'+all.length+'명 중 '+same+'명</b>');
   F.push('안전한 답'+(avg?' (평균 '+avg+'개)':'')+'<br><b>13개 중 '+safe+'개</b>');
   h+='<section class="bx"><div class="fx num" style="grid-template-columns:30mm repeat('+F.length+',1fr)"><div class="cap2">통계로<br>보는 나</div>'+F.map(function(x){return '<div>'+x+'</div>';}).join('')+'</div><p class="tl num">'+(n?'전체 유형 비율: ':'이번 기수 유형 비율: ')+L.map(function(x){var t=esc(x[0])+' '+Math.round(x[1]/tot*100)+'%';return x[0]===p.type?'<b>'+t+'</b>':t;}).join(', ')+'</p></section>';
   h+='<div class="ft num"><span>직접 답한 문항으로 만든 참고 자료이며, 운전 능력을 평가한 것이 아닙니다.</span><span style="white-space:nowrap">'+now.getFullYear()+'. '+(now.getMonth()+1)+'. '+now.getDate()+'.'+(d.prof?' 담당 교수 '+esc(d.prof):'')+'</span></div></article>';
@@ -758,7 +811,7 @@ function fitSheet(box,p){
   return box.firstChild;
 }
 function renderRep(){
-  var d=rdata(),L=rlist(),bad=L.filter(function(p){return !p.no||p.dup;}).length;
+  var d=rdata(),L=rlist(),bad=L.filter(function(p){return odd(p);}).length;
   if(!L.length){$('view').innerHTML='<div class="card empty">리포트를 만들 응답이 없어요</div>';return;}
   if(!L.some(function(p){return S.ppl.indexOf(p)===S.rp;}))S.rp=S.ppl.indexOf(L[0]);
   $('view').innerHTML='<section class="card"><p class="big">이번에 진행한 코스를<br>골라 주세요</p><p class="desc">고른 코스가 교육생 리포트에 들어가요</p>'+
@@ -799,14 +852,15 @@ function renderQr(){
 }
 
 /* ==================== 5. 이벤트 ==================== */
-$('gateForm').addEventListener('submit',function(e){e.preventDefault();var c=$('code').value.trim();if(!c)return;S.demo=false;S.code=c;$('gateErr').textContent='';$('gateBtn').disabled=true;load().then(function(){$('gateBtn').disabled=false;});});
+$('gateForm').addEventListener('submit',function(e){e.preventDefault();var c=$('code').value.trim();if(!c)return;S.demo=false;S.code=c;$('gateErr').textContent='';$('gateBtn').disabled=true;$('gateBtn').textContent='불러오고 있어요';load().then(function(){$('gateBtn').disabled=false;$('gateBtn').textContent='들어가기';});});
 $('demoBtn').addEventListener('click',function(){S.demo=true;load();});
 $('sess').addEventListener('change',function(){load(this.value);});
-$('reload').addEventListener('click',function(){var b=this;b.disabled=true;load(S.data.key).then(function(){b.disabled=false;});});
+$('reload').addEventListener('click',function(){var b=this;b.disabled=true;load(S.data.key,false,true).then(function(){b.disabled=false;});});
 document.querySelector('.tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(b){S.tab=b.dataset.tab;render();window.scrollTo(0,0);}});
-$('cls').addEventListener('click',function(e){var b=e.target.closest('button');if(b){S.cls=+b.dataset.cls;render();}});
+$('cls').addEventListener('click',function(e){var b=e.target.closest('button');if(b){S.cls=+b.dataset.cls;remember(S.data.key,S.cls);S.open={};render();}});
 $('view').addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.pk){S.cls=+b.dataset.pk;remember(S.data.key,S.cls);render();window.scrollTo(0,0);return;}
   if(b.dataset.go==='focus'){S.tab='ppl';S.filter='focus';render();window.scrollTo(0,0);}
   else if(b.dataset.go){var t=$('sec-'+b.dataset.go),hd=document.querySelector('header').offsetHeight;window.scrollTo({top:t.getBoundingClientRect().top+window.scrollY-hd-14,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});}
   else if(b.dataset.f){S.filter=b.dataset.f;renderPpl();}
@@ -837,7 +891,7 @@ $('view').addEventListener('change',function(e){
 });
 $('view').addEventListener('submit',function(e){e.preventDefault();doAssign();});
 setInterval(function(){
-  if(!S.data||S.demo||document.hidden)return;
+  if(!S.data||S.demo||S.wait||document.hidden)return;
   var d=new Date(),t=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
   if(S.data.key.indexOf(t)===0)load(S.data.key,true);
 },30000);
@@ -856,7 +910,7 @@ function makeDemo(){
   function pick(w){var t=w.reduce(function(a,b){return a+b;},0),x=rnd()*t;for(var i=0;i<w.length;i++){x-=w[i];if(x<0)return i;}return 0;}
   var W=[[7,2,1,.4],[5,1.5,.5,3],[5,2,2.5,1],[6,2.5,.8,.8],[6,3.5,.5,.2],[7,.5,2,.2],[8,1,.6,.5],[6.5,1.2,1,1.3],[2,6,1,1],[9.2,.1,.2,.3],[6.5,1.2,1.8,.5],[8,.8,.6,.7],[6,3,.6,.5],[8,1,.4,.5]];
   var typeOf=[2,3,6,1,6,2,3,0,4,2,1,4,3,2],rec=[['곡선제동코스','시가지코스','위험회피코스'],['직선제동코스','벨트/운전자세','위험회피코스'],['시가지코스','위험회피코스','직선제동코스'],['위험회피코스','곡선제동코스','시가지코스'],['위험회피코스','방향전환코스','시가지코스'],['곡선제동코스','직선제동코스','슬라롬코스'],['슬라롬코스','직선제동코스','벨트/운전자세']];
-  var defs=[['2027-01-11','개인택시양수교육',65,32,[3,12],[0,1,3,5,3]],['2027-01-08','일반기본교육',1,28,[2,8,4],[5,3,2,1,0]],['2027-01-06','화물자격교육',1,30,[3,10],[1,3,3,2,1]]];
+  var defs=[['2027-01-11','개인택시양수교육',1,130,[3,12],[0,1,3,5,3]],['2027-01-08','일반기본교육',1,28,[2,8,4],[5,3,2,1,0]],['2027-01-06','화물자격교육',1,30,[3,10],[1,3,3,2,1]]];
   var by={},base={n:0,cnt:W.map(function(){return [0,0,0,0];})};
   function answers(hot){var care=rnd();return W.map(function(w,q){var x=w.slice();if(care<.3)x[0]*=4;if(care>.85)x[0]*=.25;if(hot&&hot.indexOf(q)>=0)x[0]*=.4;return pick(x)+1;});}
   for(var i=0;i<400;i++){base.n++;answers().forEach(function(a,q){base.cnt[q][a-1]++;});}
@@ -872,7 +926,7 @@ function makeDemo(){
   });
   return {sessions:ss,by:by,base:base};
 }
-(function(){var c=store('carbti_code');if(/[?&]demo=1/.test(location.search)){S.demo=true;load();}else if(c){S.code=c;load();}})();
+(function(){var c=store('carbti_code');if(/[?&]demo=1/.test(location.search)){S.demo=true;load();}else if(c){S.code=c;$('gateBtn').disabled=true;$('gateBtn').textContent='불러오고 있어요';load().then(function(){$('gateBtn').disabled=false;$('gateBtn').textContent='들어가기';});}})();
 </script>
 </body>
 </html>
