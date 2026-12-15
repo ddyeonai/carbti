@@ -135,6 +135,12 @@ main.wrap{padding-top:20px;padding-bottom:72px}
 .info dt{width:5.2em;flex-shrink:0;color:var(--g600)}
 .info dd{color:var(--g800)}.info dd.blue{color:var(--blue-ink)}
 
+.amb{color:#9A4B00;font-weight:700}
+.no.mid{background:#FFF1DE;color:#9A4B00}
+.rule{margin-top:28px!important}.rule p{margin-top:14px;font-size:16px;color:var(--g700)}
+.say.mid{background:#FFF6EA}.say.mid .who{color:#9A4B00}
+.say .why{display:block;font-size:15px;font-weight:600;color:var(--g700)}
+
 /* 차량배정 */
 .form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px;margin-top:24px}
 .form label{font-size:15px;color:var(--g700);font-weight:600;display:block}
@@ -275,7 +281,7 @@ footer{font-size:15px;color:var(--g600);margin:28px 4px 0;line-height:1.6}
   .ptitle{display:block;font-size:20px;margin-bottom:10px}
   .cars{grid-template-columns:repeat(3,1fr);gap:8px;margin:0}
   .car{border:1px solid #999;break-inside:avoid;border-radius:10px;padding:10px 12px}
-  .car h3{font-size:17px}.say{padding:4px 0;margin-top:4px;background:none!important;font-size:13px;line-height:1.45}.say .who{font-size:14px}.say p+p{margin-top:2px}
+  .car h3{font-size:17px}.say{padding:4px 0;margin-top:4px;background:none!important;font-size:13px;line-height:1.45}.say .who{font-size:14px}.say .why{font-size:12px}.say p+p{margin-top:2px}
   .seat{margin-top:3px;gap:8px}.seat .no{height:auto;min-width:38px;padding:0;background:none;font-size:13px;justify-content:flex-start}.seat .tx{font-size:12.5px}.flag{font-size:11px;padding:0 4px}
 }
 </style>
@@ -391,7 +397,16 @@ var RP_CRS={
  '방향전환코스':['좁은 곳에서 살피며 돌아 나오기','돌리기 전에 좌우와 뒤를 확인하세요.'],
  '벨트/운전자세':['벨트와 바른 운전자세 익히기','출발 전에 벨트, 시트, 거울을 보세요.']};
 
-var FOCUS={strong:3,score:9};   // 우선 지도 기준: 강한 주의 3개 이상 또는 합계 9점 이상
+// ===== 먼저 봐줄 교육생 기준 (여기만 고치면 전체에 반영) =====
+// 1단계 '먼저 봐 주세요'  : 위험 유형이면서 강한 주의 답이 hot1개 이상, 또는 유형과 상관없이 hot2개 이상
+// 2단계 '눈여겨봐 주세요' : 위험 유형인 나머지, 또는 유형과 상관없이 강한 주의 답이 mid개 이상
+// 강한 주의 답은 음주운전 문항을 빼고 셈(운전 중에 볼 수 없고, 개인 화면에 드러나지 않게 하려고)
+var FOCUS={types:['난폭운전형','무법자형','레이서형'],hot1:1,hot2:4,mid:2};
+// 같은 단계 안에서 앞에 놓을 유형 순서
+var TYPE_RANK={'난폭운전형':6,'무법자형':5,'레이서형':4,'안절부절 운전형':3,'피로형':2,'과신형':1,'모범운전자형':0};
+var TYPE_WATCH={
+ '난폭운전형':'*급하게 출발하거나 급히 멈추지 않는지* 봐 주세요','무법자형':'*신호, 정지선, 지정 속도*를 지키는지 봐 주세요','레이서형':'*지정 속도를 넘기지 않는지* 봐 주세요',
+ '안절부절 운전형':'*시선이 앞을 향하는지* 봐 주세요','피로형':'*피곤해 보이지 않는지* 먼저 물어봐 주세요','과신형':'*시범과 지시를 다 듣고* 출발하는지 봐 주세요','모범운전자형':'지금처럼 하도록 격려해 주세요'};
 var TYPES=['과신형','피로형','무법자형','난폭운전형','안절부절 운전형','레이서형','모범운전자형'];
 var CHOICES=['시가지코스','곡선제동코스','직선제동코스','위험회피코스','슬라롬코스','방향전환코스','벨트/운전자세'];
 var COURSE_KEYS=["개인택시양수교육","신규버스양성교육","화물자격교육","택시경력자교육","일반기본교육","일반심화교육","버스기본교육","버스심화교육","화물기본교육","택시법정교육","버스법정교육","버스자격교육"];
@@ -403,10 +418,11 @@ function analyzePerson(r){
   var flags=[],score=0,strong=0;
   if(r.ans) r.ans.forEach(function(a,q){var v=ITEMS[q].risk[a-1];score+=v;if(v===2)strong++;if(v)flags.push({q:q,v:v});});
   flags.sort(function(a,b){return b.v-a.v||a.q-b.q;});
-  var m=/^(\d+)년/.exec(r.career||'');
+  var m=/^(\d+)년/.exec(r.career||''),shown=flags.filter(function(f){return !ITEMS[f.q].secret;});
+  strong=shown.filter(function(f){return f.v===2;}).length;
+  var risk=FOCUS.types.indexOf(r.result)>=0,lv=!r.ans?0:(risk&&strong>=FOCUS.hot1)||strong>=FOCUS.hot2?2:risk||strong>=FOCUS.mid?1:0;
   return {no:r.no,num:r.num,dup:r.dup,retake:r.retake,t:r.t,age:r.age,gender:r.gender,career:r.career,type:r.result,rec:r.rec,choice:r.choice,ans:r.ans,
-    flags:flags,shown:flags.filter(function(f){return !ITEMS[f.q].secret;}),score:score,strong:strong,
-    focus:strong>=FOCUS.strong||score>=FOCUS.score,novice:!!m&&+m[1]===0};
+    flags:flags,shown:shown,score:score,strong:strong,lv:lv,focus:lv===2,novice:!!m&&+m[1]===0};
 }
 // 같은 번호로 다시 응시하면 진단은 첫 응답, 희망 코스는 마지막 선택을 사용. 연령대나 성별이 다르면 다른 사람으로 보고 '번호 중복' 표시
 function buildPeople(rows){
@@ -500,15 +516,19 @@ function groupA(a){
   var h=Math.floor(a.total/2),nums=a.list.map(function(x){return x[0];});
   return new Set(a.mode==='fill'?nums.slice(0,h):nums.filter(function(n){return n<a.start+h;}));
 }
+// 앞에 올수록 먼저 볼 사람: 단계 > 위험 유형 > 강한 주의 답 개수 > 유형 순서 > 전체 점수
+function byFocus(x,y){function r(p){return FOCUS.types.indexOf(p.type)>=0?1:0;}return y.lv-x.lv||r(y)-r(x)||y.strong-x.strong||(TYPE_RANK[y.type]||0)-(TYPE_RANK[x.type]||0)||y.score-x.score;}
+function whyFocus(p){return (p.type||'')+(p.strong?', 강한 주의 답 '+p.strong+'개':'');}
+function watchOf(p){var f=p.shown[0];return (f&&f.v===2?ITEMS[f.q].watch:TYPE_WATCH[p.type]||(f?ITEMS[f.q].watch:''))+'.';}
 function josa(w,a,b){var c=w.charCodeAt(w.length-1);return w+((c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?a:b);}
 function carNotes(a,ppl){
   return a.cars.map(function(v){
     var seats=a.list.filter(function(x){return x[1]===v;}).map(function(x){return {no:x[0],ps:ppl.filter(function(p){return p.no===x[0];})};});
     var known=[];seats.forEach(function(s){s.ps.forEach(function(p){if(p.ans)known.push(p);});});
-    known.sort(function(x,y){return y.focus-x.focus||y.strong-x.strong||y.score-x.score;});
-    var foc=known.filter(function(p){return p.focus&&p.shown.length;}).slice(0,2),one=known.filter(function(p){return p.shown.length;})[0];
-    return {v:v,seats:seats,hot:foc.length>0,lead:(foc.length?foc:one?[one]:[]).map(function(p){return {no:p.no,w:ITEMS[p.shown[0].q].watch+'.'};}),
-      none:!seats.length?'배정된 교육생이 없어요.':!known.length?'진단 결과가 있는 교육생이 없어요.':'따로 볼 점이 있는 교육생이 없어요.'};
+    known.sort(byFocus);
+    var top=known.length?known[0].lv:0,lead=top?known.filter(function(p){return p.lv===top;}).slice(0,top===2?4:2):[];
+    return {v:v,seats:seats,lv:top,hot:top===2,lead:lead.map(function(p){return {no:p.no,why:whyFocus(p),w:watchOf(p)};}),
+      none:!seats.length?'배정된 교육생이 없어요.':!known.length?'진단 결과가 있는 교육생이 없어요.':'특별히 먼저 볼 교육생은 없어요.'};
   });
 }
 
@@ -652,8 +672,8 @@ function renderSum(){
 function pts(p,n){return p.shown.length?p.shown.slice(0,n).map(function(f){var k=ITEMS[f.q].k;return f.v===2?'<span class="'+(p.focus?'red':'str')+'">'+k+'</span>':k;}).join(', '):p.ans?'따로 볼 점 없음':'문항 응답 없음';}
 function person(p){
   var id=S.ppl.indexOf(p),o=S.open[id];
-  var r='<div class="row"><button data-p="'+id+'" aria-expanded="'+!!o+'"><span class="no num'+(p.focus?' hot':'')+'">'+(p.no||'?')+'</span><span class="tx"><span class="ty">'+esc(p.type||'-')+(odd(p)?'<span class="flag">번호 확인</span>':'')+'</span><span class="pt">'+pts(p,3)+'</span></span>'+DOWN+'</button>';
-  if(o)r+='<div class="det">'+p.shown.map(function(f){return '<div class="pnt'+(f.v===2&&p.focus?' hot':'')+'"><b>'+ITEMS[f.q].k+'</b><p>'+hl(ITEMS[f.q].watch)+'.</p></div>';}).join('')+
+  var r='<div class="row"><button data-p="'+id+'" aria-expanded="'+!!o+'"><span class="no num'+(p.lv===2?' hot':p.lv?' mid':'')+'">'+(p.no||'?')+'</span><span class="tx"><span class="ty">'+esc(p.type||'-')+(odd(p)?'<span class="flag">번호 확인</span>':'')+'</span><span class="pt">'+pts(p,3)+'</span></span>'+DOWN+'</button>';
+  if(o)r+='<div class="det">'+(p.lv?'<div class="pnt"><b class="'+(p.lv===2?'red':'amb')+'">'+(p.lv===2?'먼저 봐 주세요':'눈여겨봐 주세요')+'</b><p>'+esc(whyFocus(p))+'. '+hl(TYPE_WATCH[p.type]||'')+'.</p></div>':'')+p.shown.map(function(f){return '<div class="pnt'+(f.v===2&&p.focus?' hot':'')+'"><b>'+ITEMS[f.q].k+'</b><p>'+hl(ITEMS[f.q].watch)+'.</p></div>';}).join('')+
     (p.novice?'<div class="pnt hot"><b>운전 경력 1년 미만</b><p>'+hl('*기본 조작*부터 확인해 주세요')+'.</p></div>':'')+
     (p.dup?'<div class="pnt"><b>번호 확인</b><p>같은 번호로 연령대나 성별이 다른 응답이 있어요. 교육생에게 번호를 물어봐 주세요.</p></div>':'')+
     (p.no&&!p.dup&&odd(p)?'<div class="pnt"><b>번호 확인</b><p>개인택시양수교육에 없는 번호예요. 교육생에게 번호를 물어봐 주세요.</p></div>':'')+
@@ -661,13 +681,17 @@ function person(p){
     '<dl class="info"><div><dt>고른 코스</dt><dd class="'+(p.choice?'blue':'')+'">'+esc(p.choice||'아직 고르지 않았어요')+'</dd></div><div><dt>추천 코스</dt><dd>'+esc(p.rec?p.rec.split(' > ').join(', '):'-')+'</dd></div><div><dt>기본 정보</dt><dd class="num">'+esc([p.age,p.gender,p.career?'경력 '+p.career.replace(' 0개월',''):''].filter(Boolean).join(', ')||'-')+'</dd></div><div><dt>응시 시각</dt><dd class="num">'+esc(p.t)+(p.retake?' (다시 응시함, 첫 응답 기준)':'')+'</dd></div></dl></div>';
   return r+'</div>';
 }
+var RULE='<div class="card rule"><h2>이렇게 골랐어요</h2><p><b class="red">먼저 봐줄 교육생</b><br>'+FOCUS.types.join(', ')+'이면서 강한 주의 답이 있는 교육생, 또는 유형과 상관없이 강한 주의 답이 '+FOCUS.hot2+'개 이상인 교육생이에요.</p><p><b class="amb">눈여겨볼 교육생</b><br>'+FOCUS.types.join(', ')+'인 나머지 교육생, 또는 강한 주의 답이 '+FOCUS.mid+'개 이상인 교육생이에요.</p><p class="mut">강한 주의 답은 교육생 정보에서 굵게 표시돼요. 음주운전 문항은 운전 중에 확인할 수 없어서 세지 않아요.</p></div>';
 function renderPpl(){
-  var P=cur(),F={all:['전체',function(){return true;}],focus:['먼저 봐줄 교육생',function(p){return p.focus;}],check:['번호 확인',odd],none:['코스 안 고름',function(p){return !p.choice;}]};
+  var P=cur(),F={all:['전체',function(){return true;}],focus:['먼저 봐줄 교육생',function(p){return p.focus;}],mid:['눈여겨볼 교육생',function(p){return p.lv===1;}],check:['번호 확인',odd],none:['코스 안 고름',function(p){return !p.choice;}]};
   var h='<div class="chips">'+Object.keys(F).filter(function(k){return k==='all'||k===S.filter||P.some(F[k][1]);}).map(function(k){return '<button class="chip num" data-f="'+k+'" aria-pressed="'+(S.filter===k)+'">'+F[k][0]+' '+P.filter(F[k][1]).length+'</button>';}).join('')+'</div>';
-  var L=P.filter(F[S.filter][1]),hot=L.filter(F.focus[1]),etc=L.filter(function(p){return !p.focus;});
+  var L=P.filter(F[S.filter][1]),hot=L.filter(F.focus[1]),mid=L.filter(F.mid[1]),etc=L.filter(function(p){return !p.lv;});
+  hot.sort(byFocus);mid.sort(byFocus);
   if(!L.length)h+='<div class="card empty">해당하는 교육생이 없어요</div>';
   if(hot.length)h+='<h2 class="sec num">먼저 봐줄 교육생 <span class="red">'+hot.length+'명</span></h2><div class="card ppl">'+hot.map(person).join('')+'</div>';
-  if(etc.length)h+=(hot.length?'<h2 class="sec num">다른 교육생 '+etc.length+'명</h2>':'')+'<div class="card ppl">'+etc.map(person).join('')+'</div>';
+  if(mid.length)h+='<h2 class="sec num">눈여겨볼 교육생 <span class="amb">'+mid.length+'명</span></h2><div class="card ppl">'+mid.map(person).join('')+'</div>';
+  if(etc.length)h+=(hot.length||mid.length?'<h2 class="sec num">다른 교육생 '+etc.length+'명</h2>':'')+'<div class="card ppl">'+etc.map(person).join('')+'</div>';
+  h+=RULE;
   $('view').innerHTML=h;
 }
 function keepAssign(k,a){var c=S.cache[k.split('#')[0]];if(c)(c.assigns=c.assigns||{})[k]=a;}
@@ -702,10 +726,10 @@ function renderCarOut(){
    '<p class="desc num">'+esc(a.form.group.replace(/ \(.*/,''))+' '+a.cars.length+'대, '+a.start+'~'+(a.start+a.total-1)+'번'+(a.form.miss?', 없는 번호 '+esc(a.form.miss):'')+(noAns?'. 진단을 안 한 교육생이 '+noAns+'명 있어요':'')+'</p>'+
    '<div class="acts"><button class="btn p" data-act="ppt">PPT 저장</button><button class="btn s" data-act="print">안내문 인쇄</button><button class="btn" data-act="copy">안내문 복사</button><button class="btn" data-act="csv">CSV 저장</button><button class="btn" data-act="edit">다시 배정</button></div><p class="msg" id="carMsg" role="status">'+esc(prev)+'</p></section>'+
   '<h2 class="ptitle">'+esc(dlabel(sess().date)+' '+sess().course+clsName())+' 차량별 지도 안내</h2><div class="cars">'+N.map(function(c){
-    return '<section class="card car"><h3 class="num">'+c.v+'호</h3><div class="say'+(c.hot?' hot':'')+'">'+(c.lead.length?c.lead.map(function(l){return '<p><span class="who num">'+l.no+'번'+(c.hot?' 교육생을 먼저 봐 주세요':' 교육생')+'</span>'+hl(l.w)+'</p>';}).join(''):c.none)+'</div>'+c.seats.map(function(s){
-      var f=s.ps.some(function(p){return p.focus;});
-      return '<div class="seat"><span class="no num'+(f?' hot':'')+'">'+s.no+'</span><span class="tx">'+(A?'<span class="flag" style="margin:0 6px 0 0">'+(A.has(s.no)?'A조':'B조')+'</span>':'')+(s.ps.length?s.ps.map(function(p){return '<b>'+esc(p.type||'-')+'</b>'+(p.dup?'<span class="flag">번호 확인</span>':'')+'<br>'+pts(p,2);}).join('<br>'):'진단 안 함')+'</span></div>';}).join('')+'</section>';
-  }).join('')+'</div>';
+    return '<section class="card car"><h3 class="num">'+c.v+'호</h3><div class="say'+(c.hot?' hot':c.lv?' mid':'')+'">'+(c.lead.length?c.lead.map(function(l){return '<p><span class="who num">'+l.no+'번 교육생을 '+(c.hot?'먼저 봐':'눈여겨봐')+' 주세요</span><span class="why num">'+esc(l.why)+'</span>'+hl(l.w)+'</p>';}).join(''):c.none)+'</div>'+c.seats.map(function(s){
+      var f=Math.max.apply(null,[0].concat(s.ps.map(function(p){return p.lv;})));
+      return '<div class="seat"><span class="no num'+(f===2?' hot':f?' mid':'')+'">'+s.no+'</span><span class="tx">'+(A?'<span class="flag" style="margin:0 6px 0 0">'+(A.has(s.no)?'A조':'B조')+'</span>':'')+(s.ps.length?s.ps.map(function(p){return '<b>'+esc(p.type||'-')+'</b>'+(p.dup?'<span class="flag">번호 확인</span>':'')+'<br>'+pts(p,2);}).join('<br>'):'진단 안 함')+'</span></div>';}).join('')+'</section>';
+  }).join('')+'</div><div class="noprint">'+RULE+'</div>';
 }
 function doAssign(){
   var a,k=ckey();try{a=makeAssign(Object.assign({},S.form[k]));}catch(e){$('formErr').textContent=e.message;return;}
@@ -716,7 +740,7 @@ function fname(ext){var s=sess();return '차량배정_'+s.date+'_'+s.course+(S.c
 function saveBlob(b,n){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);}
 function noteText(a){
   var s=sess();
-  return dlabel(s.date)+' '+s.course+clsName()+' 차량별 지도 안내\n\n'+carNotes(a,S.ppl).map(function(c){return c.v+'호 ('+c.seats.map(function(x){return x.no;}).join(', ')+'번)\n'+(c.lead.length?c.lead.map(function(l){return l.no+'번'+(c.hot?' 교육생을 먼저 봐 주세요. ':' 교육생은 ')+plain(l.w);}).join('\n'):c.none);}).join('\n\n');
+  return dlabel(s.date)+' '+s.course+clsName()+' 차량별 지도 안내\n\n'+carNotes(a,S.ppl).map(function(c){return c.v+'호 ('+c.seats.map(function(x){return x.no;}).join(', ')+'번)\n'+(c.lead.length?c.lead.map(function(l){return l.no+'번 교육생을 '+(c.hot?'먼저 봐':'눈여겨봐')+' 주세요('+l.why+'). '+plain(l.w);}).join('\n'):c.none);}).join('\n\n');
 }
 function script(u){return new Promise(function(ok,no){var s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=function(){no(new Error('load'));};document.head.appendChild(s);});}
 function photo(n){return fetch('vehicles/'+encodeURIComponent(n)).then(function(r){if(!r.ok)throw 0;return r.blob();}).then(function(b){return new Promise(function(ok){var f=new FileReader();f.onload=function(){var i=new Image();i.onload=function(){ok({d:f.result,r:i.width/i.height});};i.onerror=function(){ok(null);};i.src=f.result;};f.readAsDataURL(b);});}).catch(function(){return null;});}
