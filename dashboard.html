@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>CARBTI 교수 대시보드 | TS 상주교통안전체험교육센터</title>
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* KoPubWorld돋움체: 한국출판인회의. 원본 파일 그대로 사용(수정, 변환하지 않음). PC에 설치돼 있으면 내려받지 않음 */
+@font-face{font-family:'KoPubWorld돋움체';font-weight:400 500;font-display:swap;src:local('KoPubWorldDotum Medium'),local('KoPubWorld돋움체 Medium'),local('KoPubWorldDotumMedium'),url('fonts/KoPubWorld_Dotum_Medium.ttf') format('truetype')}
+@font-face{font-family:'KoPubWorld돋움체';font-weight:600 800;font-display:swap;src:local('KoPubWorldDotum Bold'),local('KoPubWorld돋움체 Bold'),local('KoPubWorldDotumBold'),url('fonts/KoPubWorld_Dotum_Bold.ttf') format('truetype')}
+/* 색은 세 가지 뜻으로만 씀. 빨강: 주의, 파랑: 코스와 버튼, 회색: 참고 */
+:root{--bg:#F2F4F6;--surface:#fff;--g900:#191F28;--g800:#333D4B;--g700:#4E5968;--g600:#6B7684;--g300:#D1D6DB;--g200:#E5E8EB;--g100:#F2F4F6;--g50:#F9FAFB;
+  --blue:#3182F6;--blue-ink:#1B64DA;--blue-bg:#E8F3FF;--red:#F04452;--red-ink:#D22030;--red-bg:#FFEEEE}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{font-family:'KoPubWorld돋움체','Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:17px;background:var(--bg);color:var(--g800);letter-spacing:-.02em;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased;text-wrap:pretty}
+button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer;border:none;background:none}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+h1,h2,h3{color:var(--g900);letter-spacing:-.03em}
+.num{font-variant-numeric:tabular-nums}
+.red{color:var(--red-ink);font-weight:700}
+.blue{color:var(--blue-ink);font-weight:700}
+.str{color:var(--g800);font-weight:600}
+.key{color:var(--g900);font-weight:700}
+.mut{color:var(--g600)}
+
+/* 버튼 */
+.btn{min-height:54px;border-radius:16px;padding:0 22px;font-size:17px;font-weight:700;background:var(--g100);color:var(--g700);transition:transform .12s,background .12s}
+.btn.p{background:var(--blue);color:#fff}
+.btn.s{background:var(--blue-bg);color:var(--blue-ink)}
+.btn.sm{min-height:44px;font-size:15px;border-radius:12px;padding:0 16px}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+
+/* 들어가기 */
+#gate{min-height:100vh;min-height:100dvh;background:var(--surface);display:flex;justify-content:center;padding:14vh 24px 32px}
+.gate-card{width:100%;max-width:400px}
+.gate-card h1{font-size:28px;font-weight:700;line-height:1.4}
+.gate-card label{display:block;font-size:15px;font-weight:600;color:var(--blue-ink);margin-top:44px}
+.gate-card input{width:100%;height:56px;border:none;border-bottom:2px solid var(--g200);border-radius:0;font-size:26px;font-weight:600;color:var(--g900);background:none}
+.gate-card input:focus{outline:none;border-color:var(--blue)}
+.gate-err{color:var(--red-ink);font-size:15px;font-weight:600;margin-top:12px;min-height:23px}
+.gate-card .btn{width:100%;margin-top:24px}
+.gate-card .btn+.btn{margin-top:10px}
+
+/* 위쪽 */
+.wrap{max-width:920px;margin:0 auto;padding:0 24px}
+header{position:sticky;top:0;z-index:10;background:var(--surface)}
+.top{display:flex;align-items:center;gap:10px;padding-top:18px}
+.pickr{position:relative;display:flex;align-items:center;gap:6px;min-height:44px;min-width:0;margin-right:auto;border-radius:10px}
+.pickr h1{font-size:22px;font-weight:700;line-height:1.35}
+.pickr svg{flex-shrink:0;color:var(--g600)}
+.pickr select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.pickr:focus-within{outline:2px solid var(--blue);outline-offset:4px}
+.pickr:focus-within:not(:has(:focus-visible)){outline:none}
+.demo{background:var(--g100);color:var(--g700);font-size:14px;font-weight:600;border-radius:8px;padding:5px 10px;white-space:nowrap}
+.icon{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--g600);flex-shrink:0}
+.icon:hover{background:var(--g100)}
+.tabs{display:flex;gap:26px;margin-top:6px;overflow-x:auto;scrollbar-width:none;box-shadow:inset 0 -1px var(--g200)}
+.tabs button{min-height:50px;font-size:17px;font-weight:600;color:var(--g600);white-space:nowrap;border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:var(--g900);font-weight:700;border-color:var(--g900)}
+main.wrap{padding-top:20px;padding-bottom:72px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chip{background:var(--surface);border-radius:22px;min-height:44px;padding:0 18px;font-size:16px;font-weight:600;color:var(--g700)}
+.chip[aria-pressed=true]{background:var(--g800);color:#fff}
+
+/* 카드 */
+.card{background:var(--surface);border-radius:24px;padding:28px;min-width:0}
+.card+.card,.card+.grid,.grid+.card{margin-top:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid .card+.card{margin-top:0}
+.card h2{font-size:21px;font-weight:700;line-height:1.4}
+.big{font-size:30px;font-weight:700;line-height:1.42;color:var(--g900);letter-spacing:-.035em}
+.big .red{color:var(--red)}.big .blue{color:var(--blue)}
+.desc{font-size:16px;color:var(--g600);margin-top:8px}
+
+/* 바로 가기 줄 */
+.links{margin-top:24px}
+.link{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;text-align:left;font-size:17px}
+.link+.link{border-top:1px solid var(--g100)}
+.link>span:first-child{color:var(--g700)}
+.link strong{margin-left:auto;text-align:right;font-size:19px;font-weight:700;color:var(--g900)}
+.link strong.blue{color:var(--blue-ink)}.link strong.red{color:var(--red-ink)}
+.link svg{flex-shrink:0;color:var(--g300)}
+
+/* 조심할 점 */
+.cau{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;margin-top:26px}
+.cau+.cau{padding-top:26px;border-top:1px solid var(--g100)}
+.cau h3{font-size:19px;font-weight:700}
+.cau .pc{font-size:26px;font-weight:700;line-height:1.1;color:var(--g900);text-align:right}
+.cau .pc.red{color:var(--red)}
+.cau .who{font-size:16px;color:var(--g600)}
+.cau .df{font-size:15px;text-align:right;color:var(--g600)}
+.tip{grid-column:1/-1;background:var(--g50);border-radius:14px;padding:14px 18px;margin-top:10px;font-size:17px;color:var(--g700)}
+
+/* 막대: 1위만 파랑 */
+.hb{margin-top:18px}
+.hb div{display:flex;justify-content:space-between;gap:12px;font-size:16px;color:var(--g700)}
+.hb i{display:block;height:10px;border-radius:5px;background:var(--g300);margin-top:6px;min-width:10px}
+.hb i.z{background:var(--g100)}
+.hb.on div{color:var(--g900);font-weight:700;font-size:17px}
+.hb.on div span:last-child{color:var(--blue-ink)}
+.hb.on i{background:var(--blue)}
+.need{display:flex;align-items:baseline;gap:12px;justify-content:space-between;padding:15px 0;font-size:17px}
+.need+.need{border-top:1px solid var(--g100)}
+.need>span>b{display:block;color:var(--g900);font-weight:600}
+.need small{font-size:15px;color:var(--g600)}
+.need>span:last-child{text-align:right;white-space:nowrap;font-size:16px;color:var(--g600)}
+
+/* 교육생 */
+.ppl{padding:10px 12px}
+.sec{font-size:21px;font-weight:700;margin:28px 4px 12px}
+.row>button{width:100%;display:flex;gap:16px;align-items:center;text-align:left;padding:14px 16px;border-radius:16px}
+.row>button:hover{background:var(--g50)}
+.no{flex-shrink:0;min-width:56px;height:48px;border-radius:15px;background:var(--g100);color:var(--g800);font-size:19px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 8px}
+.no.hot{background:var(--red-bg);color:var(--red-ink)}
+.row .tx{flex:1;min-width:0}
+.row .ty{display:block;font-size:18px;font-weight:700;color:var(--g900)}
+.row .pt{display:block;font-size:16px;color:var(--g600);margin-top:1px}
+.row svg{flex-shrink:0;color:var(--g300);transition:transform .15s}
+.row [aria-expanded=true] svg{transform:rotate(180deg)}
+.flag{display:inline-block;font-size:14px;font-weight:700;border-radius:7px;padding:2px 8px;background:var(--g100);color:var(--g700);margin-left:6px;vertical-align:2px}
+.flag.hot{background:var(--red-bg);color:var(--red-ink)}
+.det{padding:4px 16px 24px 88px}
+.pnt{margin-top:16px}
+.pnt>b{display:block;font-size:17px;color:var(--g900)}
+.pnt.hot>b{color:var(--red-ink)}
+.pnt p{color:var(--g700)}
+.info{margin-top:22px;padding-top:16px;border-top:1px solid var(--g100);font-size:16px}
+.info div{display:flex;gap:14px;padding:4px 0}
+.info dt{width:5.2em;flex-shrink:0;color:var(--g600)}
+.info dd{color:var(--g800)}.info dd.blue{color:var(--blue-ink)}
+
+/* 차량배정 */
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px;margin-top:24px}
+.form label{font-size:15px;color:var(--g700);font-weight:600;display:block}
+.form input,.form select{width:100%;height:56px;border:none;border-radius:14px;background:var(--g100);padding:0 18px;margin-top:8px;font-weight:600;font-size:18px;color:var(--g900)}
+.form select{appearance:none;-webkit-appearance:none;padding-right:44px;background:var(--g100) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%236B7684' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center}
+.form input::placeholder{color:#7A8594;font-weight:500}
+.form input:focus,.form select:focus{outline:2px solid var(--blue);outline-offset:0;background-color:#fff}
+.form .w2{grid-column:1/-1}
+.card .wide{width:100%;margin-top:26px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+.msg{font-size:16px;color:var(--g600);margin-top:14px}
+.msg:empty{display:none}
+.msg.err{color:var(--red-ink);font-weight:600}
+.cars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.cars .card+.card{margin-top:0}
+.car h3{font-size:25px;font-weight:700;line-height:1.2}
+.say{margin-top:14px;border-radius:16px;background:var(--g50);padding:16px 18px;font-size:17px;line-height:1.55;color:var(--g700)}
+.say.hot{background:var(--red-bg)}
+.say p+p{margin-top:10px}
+.say .who{font-size:19px;font-weight:700;color:var(--g900);display:block}
+.say.hot .who{color:var(--red-ink)}
+.seat{display:flex;gap:14px;align-items:center;margin-top:14px}
+.seat .no{min-width:50px;height:40px;font-size:17px;border-radius:12px}
+.seat .tx{min-width:0;font-size:16px;line-height:1.45;color:var(--g600)}
+.seat .tx b{color:var(--g900);font-weight:600}
+.empty{text-align:center;color:var(--g600);padding:72px 24px;font-size:18px}
+.qr{display:flex;gap:32px;align-items:center;flex-wrap:wrap;margin-top:28px}
+#qrbox{width:260px;height:260px;display:flex;align-items:center;justify-content:center}
+.url{font-size:16px;color:var(--g600);word-break:break-all;max-width:36ch;margin-top:6px}
+footer{font-size:15px;color:var(--g600);margin:28px 4px 0;line-height:1.6}
+.warn{background:var(--red-bg);color:var(--red-ink);font-weight:600;border-radius:16px;padding:14px 18px;font-size:16px;margin-bottom:14px}
+.ptitle{display:none}
+
+@media(max-width:720px){
+  .wrap{padding:0 16px}
+  .top{padding-top:12px}.pickr h1{font-size:20px}
+  .tabs{gap:22px}
+  .grid,.cars{grid-template-columns:minmax(0,1fr)}
+  .card{padding:24px 20px}
+  .ppl{padding:8px 4px}
+  .big{font-size:26px}
+  .det{padding-left:16px}
+  .acts .btn{flex:1 1 40%}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{
+  body{background:#fff;font-size:14px}
+  header,.noprint,footer{display:none!important}
+  .wrap,main.wrap{max-width:none;padding:0}
+  .ptitle{display:block;font-size:20px;margin-bottom:10px}
+  .cars{grid-template-columns:repeat(3,1fr);gap:8px;margin:0}
+  .car{border:1px solid #999;break-inside:avoid;border-radius:10px;padding:10px 12px}
+  .car h3{font-size:17px}.say{padding:4px 0;margin-top:4px;background:none!important;font-size:13px;line-height:1.45}.say .who{font-size:14px}.say p+p{margin-top:2px}
+  .seat{margin-top:3px;gap:8px}.seat .no{height:auto;min-width:38px;padding:0;background:none;font-size:13px;justify-content:flex-start}.seat .tx{font-size:12.5px}.flag{font-size:11px;padding:0 4px}
+}
+</style>
+</head>
+<body>
+<div id="gate"><form class="gate-card" id="gateForm">
+  <h1>CARBTI 대시보드에<br>들어가려면 코드가 필요해요</h1>
+  <label for="code">접속코드</label>
+  <input id="code" type="password" autocomplete="off" maxlength="30">
+  <div class="gate-err" id="gateErr" role="alert"></div>
+  <button class="btn p" id="gateBtn">들어가기</button>
+  <button type="button" class="btn" id="demoBtn">예시 데이터로 둘러보기</button>
+</form></div>
+
+<div id="app" hidden>
+  <header><div class="wrap">
+    <div class="top">
+      <div class="pickr"><h1 id="sessTitle"></h1><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg><select id="sess" aria-label="기수 선택"></select></div>
+      <span class="demo" id="demoTag" hidden>예시 데이터</span>
+      <button class="icon" id="reload" aria-label="새로고침"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v5h-5"/><path d="M19.5 10A8 8 0 1 0 20 14"/></svg></button>
+    </div>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="sum">요약</button>
+      <button role="tab" data-tab="ppl">교육생</button>
+      <button role="tab" data-tab="car">차량배정</button>
+      <button role="tab" data-tab="qr">접속 QR</button>
+    </div>
+  </div></header>
+  <main class="wrap">
+    <div class="warn" id="warn" hidden></div>
+    <div class="chips noprint" id="cls"></div>
+    <div id="view"></div>
+    <footer>교육생이 직접 답한 14문항으로 만든 지도 참고 자료예요. 사고 위험을 예측하거나 교육생을 평가하는 데 쓰지 않아요. 음주운전 응답은 개인별로 보여주지 않고 전체 비율로만 알려드려요.</footer>
+  </main>
+</div>
+
+<script>
+/* ==================== 1. 기준표: 문항별 주의 수준과 지도 포인트 (여기만 고치면 전체에 반영) ==================== */
+// risk: 보기 1~4번의 주의 수준. 0 해당 없음, 1 주의, 2 강한 주의
+// h: 요약 첫 문장에 들어갈 말, g: 어떤 답을 했는지, watch: 운전할 때 볼 점, say: 기수 전체에 할 말, crs: 관련 체험코스
+// *별표* 로 감싼 부분은 화면에서 굵게 표시
+var ITEMS=[
+ {k:'신호 변경',risk:[0,1,2,2],h:'노란불에 서두르는 습관',g:'노란불에 멈추지 않고 지나가려는 편',watch:'신호가 바뀔 때 *정지선에 멈추는지* 봐 주세요',say:'*노란불은 정지 신호*라는 점부터 짚어 주세요.',crs:'시가지코스'},
+ {k:'답답할 때 추월',risk:[0,0,2,1],h:'답답하면 추월하는 습관',g:'앞차가 느리면 바짝 붙거나 추월하는 편',watch:'앞차에 *바짝 붙거나 앞지르지 않는지* 봐 주세요',say:'출발 전에 *앞차를 재촉하거나 추월하지 않기*로 약속해 주세요.',crs:'직선제동코스'},
+ {k:'과속',risk:[0,1,0,2],h:'과속하는 습관',g:'길이 비면 제한속도를 넘기는 편',watch:'직선 구간에서 *지정 속도를 넘기지 않는지* 봐 주세요',say:'출발 전에 *코스별 지정 속도*를 분명히 알려 주세요.',crs:'곡선제동코스'},
+ {k:'졸음운전',risk:[0,1,2,1],h:'졸려도 참고 가는 습관',g:'졸려도 쉬지 않고 계속 가는 편',watch:'피곤해 보이면 *운전 순서를 늦추고* 쉬게 해 주세요',say:'점심 이후 체험에서는 *쉬는시간을 꼭 지켜* 주세요.',crs:'위험회피코스'},
+ {k:'빗길 감속',risk:[0,0,1,2],h:'빗길에서 속도를 안 줄이는 습관',g:'빗길에서도 속도를 줄이지 않는 편',watch:'젖은 노면에 들어가기 전에 *미리 감속하는지* 봐 주세요',say:'굽은 길에 들어가기 *전에 감속하는 모습*을 시범으로 보여 주세요.',crs:'곡선제동코스'},
+ {k:'불법 주정차',risk:[0,1,1,1],h:'아무 데나 잠깐 세우는 습관',g:'잠깐이면 아무 데나 세우는 편',watch:'*정차 위치와 비상등*을 지키는지 봐 주세요',say:'잠깐 세운 차가 *보행자 시야를 가리는 사례*를 들어 주세요.',crs:'시가지코스'},
+ {k:'교차로 양보',risk:[0,1,0,2],h:'교차로에 먼저 들어가려는 습관',g:'교차로에서 먼저 들어가려는 편',watch:'교차로에서 *좌우를 확인하고 양보하는지* 봐 주세요',say:'교차로에서는 *한 박자 멈추고 살피도록* 알려 주세요.',crs:'시가지코스'},
+ {k:'운전 실력 과신',risk:[0,1,1,1],h:'내 실력을 너무 믿는 마음',g:'내 운전 실력은 믿을 만하다고 보는 편',watch:'*시범과 지시를 다 듣고* 출발하는지 봐 주세요',say:'경력이 길어도 *차가 밀리는 순간*이 있다는 걸 체험으로 보여 주세요.',crs:'곡선제동코스'},
+ {k:'휴대폰 사용',risk:[0,0,2,2],h:'운전 중 휴대폰을 보는 습관',g:'운전 중에도 휴대폰을 보는 편',watch:'운전석에 앉기 전에 *휴대폰을 치우게* 해 주세요',say:'차에 타기 전에 *휴대폰을 넣어 두도록* 안내해 주세요.',crs:'위험회피코스'},
+ {k:'음주운전 인식',risk:[0,2,1,2],h:'음주운전을 가볍게 보는 생각',g:'한두 잔은 괜찮다고 여기거나 망설이는 편',watch:'',say:'이론 시간에 *음주운전 사고사례*를 한 번 더 다뤄 주세요.',crs:'이론교육',secret:true},
+ {k:'피로 누적',risk:[0,1,1,1],h:'피곤해도 그냥 가는 습관',g:'몸이 뻐근해도 그냥 가는 편',watch:'운전 전에 *컨디션을 물어봐* 주세요',say:'장거리 운전 중 *언제 쉬어야 하는지* 기준을 알려 주세요.',crs:'위험회피코스'},
+ {k:'전방 주시',risk:[0,1,2,2],h:'운전 중 앞을 놓치는 습관',g:'대화나 내비 조작 중 앞을 놓치는 편',watch:'*시선이 앞을 향하는지* 봐 주세요',say:'동승자도 *운전 중인 교육생에게 말을 걸지 않도록* 안내해 주세요.',crs:'위험회피코스'},
+ {k:'안전거리',risk:[0,1,2,2],h:'앞차에 바짝 붙는 습관',g:'막히면 앞차와 거리를 좁히는 편',watch:'*앞차와 거리를 충분히 두는지* 봐 주세요',say:'*차량 간격을 넓혀* 출발시키고 제동거리를 눈으로 확인하게 해 주세요.',crs:'직선제동코스'},
+ {k:'벨트와 자세',risk:[0,1,1,2],h:'벨트를 소홀히 하는 습관',g:'가까운 거리면 벨트나 자세를 소홀히 하는 편',watch:'출발 전에 *벨트와 시트 위치*를 확인해 주세요',say:'출발 전에 *벨트와 운전자세를 전원 점검*해 주세요.',crs:'벨트/운전자세'}
+];
+var FOCUS={strong:3,score:9};   // 우선 지도 기준: 강한 주의 3개 이상 또는 합계 9점 이상
+var TYPES=['과신형','피로형','무법자형','난폭운전형','안절부절 운전형','레이서형','모범운전자형'];
+var CHOICES=['시가지코스','곡선제동코스','직선제동코스','위험회피코스','슬라롬코스','방향전환코스','벨트/운전자세'];
+var COURSE_KEYS=["개인택시양수교육","신규버스양성교육","화물자격교육","택시경력자교육","일반기본교육","일반심화교육","버스기본교육","버스심화교육","화물기본교육","택시법정교육","버스법정교육","버스자격교육"];
+var SERVER='https://script.google.com/macros/s/AKfycbzTiDKmdBRKwOYl9qJiCHoodC2LeyDhbR43WlgnC0zoD95mgyRE0HqwRLjH-yz6rn8XmA/exec';
+var SITE='https://ddyeonai.github.io/carbti/';
+
+/* ==================== 2. 분석 ==================== */
+function analyzePerson(r){
+  var flags=[],score=0,strong=0;
+  if(r.ans) r.ans.forEach(function(a,q){var v=ITEMS[q].risk[a-1];score+=v;if(v===2)strong++;if(v)flags.push({q:q,v:v});});
+  flags.sort(function(a,b){return b.v-a.v||a.q-b.q;});
+  var m=/^(\d+)년/.exec(r.career||'');
+  return {no:r.no,num:r.num,dup:r.dup,retake:r.retake,t:r.t,age:r.age,gender:r.gender,career:r.career,type:r.result,rec:r.rec,choice:r.choice,ans:r.ans,
+    flags:flags,shown:flags.filter(function(f){return !ITEMS[f.q].secret;}),score:score,strong:strong,
+    focus:strong>=FOCUS.strong||score>=FOCUS.score,novice:!!m&&+m[1]===0};
+}
+// 같은 번호로 다시 응시하면 진단은 첫 응답, 희망 코스는 마지막 선택을 사용. 연령대나 성별이 다르면 다른 사람으로 보고 '번호 중복' 표시
+function buildPeople(rows){
+  var by={},list=[];
+  rows.forEach(function(r){
+    var d=/\d+/.exec(r.num||''),no=d?parseInt(d[0],10):0;if(no<1||no>999)no=0;
+    var arr=no?(by[no]=by[no]||[]):[];
+    var same=arr.filter(function(p){return p.age===r.age&&p.gender===r.gender;})[0];
+    if(same){same.retake=true;if(r.choice)same.choice=r.choice;if(!same.ans&&r.ans){same.ans=r.ans;same.result=r.result;same.rec=r.rec;}return;}
+    var p=Object.assign({},r,{no:no});arr.push(p);list.push(p);
+    if(arr.length>1)arr.forEach(function(x){x.dup=true;});
+  });
+  return list.map(analyzePerson).sort(function(a,b){return (a.no||1e4)-(b.no||1e4);});
+}
+function analyzeGroup(ppl,base){
+  var A=ppl.filter(function(p){return p.ans;}),n=A.length,cmp=base&&base.n>=30;
+  var items=ITEMS.map(function(it,q){
+    var c=A.filter(function(p){return it.risk[p.ans[q]-1]>0;}).length,b=0;
+    if(cmp)base.cnt[q].forEach(function(x,i){if(it.risk[i]>0)b+=x;});
+    var rate=n?c/n:0,br=cmp?b/base.n:null;
+    return {q:q,c:c,rate:rate,base:br,rank:br===null?rate:2*rate-br};
+  });
+  var caution=items.filter(function(x){return x.c>0;}).sort(function(a,b){return b.rank-a.rank;}).slice(0,3);
+  var g={};
+  items.forEach(function(x){var c=ITEMS[x.q].crs;if(c==='이론교육')return;(g[c]=g[c]||[]).push(x);});
+  var need=Object.keys(g).map(function(c){
+    var xs=g[c],avg=function(k){return xs.reduce(function(s,x){return s+x[k];},0)/xs.length;};
+    return {c:c,rate:avg('rate'),base:cmp?avg('base'):null,rank:cmp?avg('rate')-avg('base'):avg('rate'),qs:xs.map(function(x){return ITEMS[x.q].k;})};
+  }).sort(function(a,b){return b.rank-a.rank;});
+  return {n:n,items:items,caution:caution,need:need,cmp:cmp,types:tally(ppl,'type'),choices:tally(ppl,'choice'),ages:tally(ppl,'age'),
+    chosen:ppl.filter(function(p){return p.choice;}).length,focus:ppl.filter(function(p){return p.focus;}).length};
+}
+function tally(ppl,k){var o={};ppl.forEach(function(p){if(p[k])o[p[k]]=(o[p[k]]||0)+1;});return Object.keys(o).map(function(x){return [x,o[x]];}).sort(function(a,b){return b[1]-a[1];});}
+
+/* ==================== 3. 차량배정 (vehicle_assignment_app_final_v31.py 와 같은 규칙) ==================== */
+function range(a,b){var r=[];for(;a<b;a++)r.push(a);return r;}
+var GROUPS={
+ '소형버스 (405-410호)':range(405,411),'중형버스 (401-404호, 411-414호)':range(401,405).concat(range(411,415)),'대형버스 (501-515호)':range(501,516),
+ '화물차 (231-238호)':range(231,239),'아반떼 (91-98호)':range(91,99),'아반떼 (41-48호)':range(41,49),'YF소나타 (51-58호)':range(51,59),
+ '택시평가장 A (61-65호)':range(61,66),'택시평가장 B (66-70호)':range(66,71),'K5 (81-89호)':range(81,90),'소방차 (311-318호)':range(311,319),'화물차 (209-216호)':range(209,217)};
+var DIAL='다이얼.png',BTN='버튼.png',KT='KakaoTalk_20260329_191655228';
+// 깃허브 vehicles 폴더에 기존 사진을 같은 이름으로 올리면 PPT 2장부터 들어감
+var PHOTOS={'K5 (81-89호)':[KT+'.jpg',DIAL],'아반떼 (41-48호)':[KT+'_01.jpg'],'소형버스 (405-410호)':[KT+'_02.jpg'],'아반떼 (91-98호)':[KT+'_03.jpg'],'YF소나타 (51-58호)':[KT+'_04.jpg'],
+ '화물차 (231-238호)':[KT+'_05.jpg'],'화물차 (209-216호)':[KT+'_06.jpg'],'소방차 (311-318호)':[KT+'_07.jpg'],'중형버스 (401-404호, 411-414호)':[KT+'_08.jpg'],
+ '택시평가장 A (61-65호)':[KT+'_10.jpg',BTN],'택시평가장 B (66-70호)':[KT+'_09.jpg',BTN],'대형버스 (501-515호)':[KT+'_11.jpg']};
+function isTaxi(g){return g.indexOf('택시평가장')===0;}
+function parseNums(text,ok,label){
+  var out=new Set();
+  String(text||'').split(',').map(function(s){return s.trim();}).filter(Boolean).forEach(function(tk){
+    var m=/^(\d+)(?:\s*[-~]\s*(\d+))?$/.exec(tk);
+    if(!m)throw new Error(label+' 입력을 확인해 주세요: '+tk);
+    var a=+m[1],b=m[2]?+m[2]:a;
+    if(a>b)throw new Error(label+' 범위의 시작이 끝보다 커요: '+tk);
+    for(var i=a;i<=b;i++){if(!ok(i))throw new Error(label+' '+i+'번은 범위에 없어요.');out.add(i);if(out.size>999)throw new Error(label+' 범위가 너무 커요.');}
+  });
+  return out;
+}
+function assignCars(start,total,miss,cars,mode,taxi){
+  var half=Math.floor(total/2),mid=start+half,end=start+total;
+  var present=range(start,end).filter(function(n){return !miss.has(n);}),out=[];
+  function deal(p,v){p.forEach(function(n,i){out.push([n,v[i%v.length]]);});}
+  if(mode==='split'||mode==='fill'){
+    if(cars.length<2)throw new Error('16:16 배치를 쓰려면 차량이 2대 이상이어야 해요.');
+    var f=cars,s=cars;
+    if(!taxi){var mv=Math.floor(cars.length/2);f=cars.slice(0,mv);s=cars.slice(mv);}
+    if(mode==='fill'){deal(present.slice(0,half),f);deal(present.slice(half),s);}
+    else if(taxi){deal(present.filter(function(n){return n<mid;}),f);deal(present.filter(function(n){return n>=mid;}),s);}
+    else present.forEach(function(n){out.push(n<mid?[n,f[(n-start)%f.length]]:[n,s[(n-mid)%s.length]]);});
+  }else if(mode==='random'){
+    var pool=present.map(function(_,i){return cars[i%cars.length];});
+    for(var i=pool.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=pool[i];pool[i]=pool[j];pool[j]=t;}
+    present.forEach(function(n,i){out.push([n,pool[i]]);});
+  }else deal(present,cars);
+  return out.sort(function(a,b){return a[0]-b[0];});
+}
+function makeAssign(f){
+  var all=GROUPS[f.group],total=parseInt(f.total,10),start=f.start===''?1:parseInt(f.start,10);
+  if(!(total>0&&total<=300))throw new Error('전체 교육인원을 1명 이상으로 입력해 주세요.');
+  if(!(start>0))throw new Error('시작 번호는 1 이상이어야 해요.');
+  var miss=parseNums(f.miss,function(n){return n>=start&&n<start+total;},'없는 번호');
+  var off=parseNums(f.off,function(n){return all.indexOf(n)>=0;},'쓰지 않는 차량');
+  var cars=all.filter(function(v){return !off.has(v);});
+  if(!cars.length)throw new Error('쓸 수 있는 차량이 없어요.');
+  var taxi=isTaxi(f.group),mode=taxi&&f.mode!=='fill'?'split':f.mode;
+  var list=assignCars(start,total,miss,cars,mode,taxi);
+  if(!list.length)throw new Error('출석한 교육생이 없어요.');
+  return {form:f,start:start,total:total,cars:cars,mode:mode,list:list};
+}
+// 택시평가장의 A조 번호
+function groupA(a){
+  var h=Math.floor(a.total/2),nums=a.list.map(function(x){return x[0];});
+  return new Set(a.mode==='fill'?nums.slice(0,h):nums.filter(function(n){return n<a.start+h;}));
+}
+function josa(w,a,b){var c=w.charCodeAt(w.length-1);return w+((c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?a:b);}
+function carNotes(a,ppl){
+  return a.cars.map(function(v){
+    var seats=a.list.filter(function(x){return x[1]===v;}).map(function(x){return {no:x[0],ps:ppl.filter(function(p){return p.no===x[0];})};});
+    var known=[];seats.forEach(function(s){s.ps.forEach(function(p){if(p.ans)known.push(p);});});
+    known.sort(function(x,y){return y.focus-x.focus||y.strong-x.strong||y.score-x.score;});
+    var foc=known.filter(function(p){return p.focus&&p.shown.length;}).slice(0,2),one=known.filter(function(p){return p.shown.length;})[0];
+    return {v:v,seats:seats,hot:foc.length>0,lead:(foc.length?foc:one?[one]:[]).map(function(p){return {no:p.no,w:ITEMS[p.shown[0].q].watch+'.'};}),
+      none:!seats.length?'배정된 교육생이 없어요.':!known.length?'진단 결과가 있는 교육생이 없어요.':'따로 볼 점이 있는 교육생이 없어요.'};
+  });
+}
+
+/* ==================== 4. 화면 ==================== */
+var $=function(i){return document.getElementById(i);};
+var S={demo:false,code:'',data:null,ppl:[],cls:0,tab:'sum',open:{},filter:'all',assign:{},dirty:{},edit:{},form:{},msg:''};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';';});}
+function hl(t){return t.replace(/\*([^*]+)\*/g,'<b class="key">$1</b>');}
+function plain(t){return t.replace(/\*/g,'');}
+function pct(x){return Math.round(x*100)+'%';}
+function store(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v);}catch(e){}return null;}
+function call(o){
+  if(S.demo)return Promise.resolve(demoServer(o));
+  o.code=S.code;
+  return fetch(SERVER,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)}).then(function(r){return r.json();});
+}
+var ERR={code:'접속코드가 맞지 않아요.',locked:'여러 번 틀려서 잠시 잠겼어요. 10분 뒤에 다시 시도해 주세요.',no_code:'서버에 접속코드(DASH_CODE)가 설정되지 않았어요.'};
+var reqNo=0;
+function load(key,quiet){
+  var my=++reqNo;
+  return call({type:'view',key:key||''}).then(function(d){
+    if(my!==reqNo)return;
+    if(!d||d.error||!d.sessions){
+      if(!S.data){store('carbti_code',null);$('gateErr').textContent=ERR[d&&d.error]||'서버 응답을 읽지 못했어요. Apps Script를 v11로 배포했는지 확인해 주세요.';}
+      else warn(ERR[d&&d.error]||'새 응답을 불러오지 못했어요.');
+      return;
+    }
+    if(!S.demo)store('carbti_code',S.code);
+    var changed=!S.data||S.data.key!==d.key;
+    S.data=d;S.ppl=buildPeople(d.rows);
+    if(changed){S.cls=0;S.open={};S.filter='all';S.msg='';}
+    Object.keys(d.assigns||{}).forEach(function(k){if(!S.dirty[k])S.assign[k]=d.assigns[k];});
+    $('gate').hidden=true;$('app').hidden=false;$('demoTag').hidden=!S.demo;warn('');
+    renderSess();
+    // 자동 새로고침 때 입력 중인 양식은 건드리지 않음
+    if(quiet&&S.tab==='car')renderCarOut();else if(!(quiet&&S.tab==='qr'))render();
+  }).catch(function(){
+    if(my!==reqNo)return;
+    var m='서버에 연결하지 못했어요. 인터넷 연결과 Apps Script 배포 상태를 확인해 주세요.';
+    if(S.data)warn(m);else $('gateErr').textContent=m;
+  });
+}
+function warn(m){$('warn').hidden=!m;$('warn').textContent=m;}
+function dlabel(d){var p=d.split('-');return (p[0]===String(new Date().getFullYear())?'':p[0].slice(2)+'년 ')+(+p[1])+'월 '+(+p[2])+'일';}
+function renderSess(){
+  function op(s){return '<option value="'+esc(s.key)+'"'+(s.key===S.data.key?' selected':'')+'>'+dlabel(s.date)+' '+esc(s.course)+' (응답 '+s.n+')</option>';}
+  var big=S.data.sessions.filter(function(s){return s.n>=3;}),sm=S.data.sessions.filter(function(s){return s.n<3;});
+  var c=sess();$('sessTitle').textContent=c?dlabel(c.date)+' '+c.course:'아직 응답이 없어요';
+  $('sess').innerHTML=big.map(op).join('')+(sm.length?'<optgroup label="응답 2명 이하">'+sm.map(op).join('')+'</optgroup>':'');
+}
+// 개인택시양수처럼 번호가 여러 반에 걸치면 32명 단위로 반을 나눠 봄
+function classes(){
+  var c={};S.ppl.forEach(function(p){if(p.no>=1&&p.no<=128){var b=Math.ceil(p.no/32);c[b]=(c[b]||0)+1;}});
+  return Object.keys(c).map(Number).filter(function(b){return c[b]>=5;});
+}
+function cur(){return S.cls?S.ppl.filter(function(p){return Math.ceil(p.no/32)===S.cls;}):S.ppl;}
+function sess(){return S.data.sessions.filter(function(s){return s.key===S.data.key;})[0];}
+function render(){
+  document.querySelectorAll('.tabs button').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.tab===S.tab));});
+  var cs=S.data.key&&/개인택시양수/.test(S.data.key)?classes():[];
+  $('cls').hidden=cs.length<2||S.tab==='qr';
+  $('cls').innerHTML=cs.length<2?'':[0].concat(cs).map(function(b){return '<button class="chip" data-cls="'+b+'" aria-pressed="'+(S.cls===b)+'">'+(b?b+'반 '+((b-1)*32+1)+'~'+b*32+'번':'전체')+'</button>';}).join('');
+  if(S.tab==='qr')return renderQr();
+  if(!S.ppl.length){$('view').innerHTML='<div class="card empty">아직 응답이 없어요. 접속 QR을 교육생에게 보여 주세요</div>';return;}
+  ({sum:renderSum,ppl:renderPpl,car:renderCar})[S.tab]();
+}
+var ARROW='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',DOWN=ARROW.replace('M9 6l6 6-6 6','M6 9l6 6 6-6');
+function hbars(list,total){
+  var mx=Math.max.apply(null,list.map(function(x){return x[1];}).concat(1)),top=Math.max.apply(null,list.map(function(x){return x[1];}));
+  return list.map(function(x){return '<div class="hb'+(x[1]&&x[1]===top?' on':'')+'"><div><span>'+esc(x[0])+'</span><span class="num">'+x[1]+'명'+(x[1]?' ('+pct(x[1]/total)+')':'')+'</span></div><i class="'+(x[1]?'':'z')+'" style="width:'+x[1]/mx*100+'%"></i></div>';}).join('');
+}
+// 평소와의 차이를 말로 표시. 5%p 이상 높으면 빨강
+function diff(c){
+  if(c.base===null)return {d:null,t:''};
+  var d=Math.round(c.rate*100)-Math.round(c.base*100);
+  return {d:d,t:Math.abs(d)<2?'평소와 비슷해요':d>=5?'<span class="red">평소보다 '+d+'%p 높아요</span>':'평소보다 '+Math.abs(d)+'%p '+(d>0?'높아요':'낮아요')};
+}
+function fill(list,all){var m={};list.forEach(function(x){m[x[0]]=x[1];});var known=all.map(function(k){return [k,m[k]||0];});list.forEach(function(x){if(all.indexOf(x[0])<0)known.push(x);});return known.sort(function(a,b){return b[1]-a[1];});}
+function renderSum(){
+  var P=cur(),G=analyzeGroup(P,S.data.base),top=G.choices[0],tie=top?G.choices.filter(function(c){return c[1]===top[1];}).map(function(c){return esc(c[0]);}):[],need=G.need[0],c0=G.caution[0];
+  var calm=G.cmp&&need&&need.rank<.03;
+  var h='<section class="card"><p class="big">'+(c0?'이번 교육생은<br><span class="red">'+ITEMS[c0.q].h+'</span>'+josa(ITEMS[c0.q].h,'을','를').slice(-1)+'<br>가장 조심해야 해요':'이번 교육생은<br>크게 조심할 점이 없어요')+'</p>';
+  h+='<p class="desc num">'+P.length+'명이 진단을 마쳤어요'+(G.n<5?'. 인원이 적어서 참고만 해 주세요':'')+'</p>';
+  h+='<div class="links"><button class="link" data-go="need"><span>집중할 코스</span><strong class="'+(calm||!need?'':'blue')+'">'+(!need?'-':calm?'특별히 없어요':need.c)+'</strong>'+ARROW+'</button>'+
+     '<button class="link" data-go="want"><span>가장 많이 고른 코스</span><strong class="'+(top?'blue':'')+'">'+(top?tie.slice(0,2).join(', ')+(tie.length>2?' 외':''):'아직 없어요')+'</strong>'+ARROW+'</button>'+
+     '<button class="link" data-go="focus"><span>먼저 봐줄 교육생</span><strong class="num '+(G.focus?'red':'')+'">'+(G.focus?G.focus+'명':'없어요')+'</strong>'+ARROW+'</button></div></section>';
+  if(G.caution.length){
+    h+='<section class="card"><h2>체험 전에 이 점을 말해 주세요</h2>';
+    G.caution.forEach(function(c){var it=ITEMS[c.q],d=diff(c);
+      h+='<div class="cau"><h3>'+it.k+'</h3><span class="pc num'+(d.d>=5?' red':'')+'">'+pct(c.rate)+'</span><span class="who">'+P.length+'명 중 '+c.c+'명이 '+it.g+'이에요</span><span class="df num">'+d.t+'</span><p class="tip">'+hl(it.say)+'</p></div>';});
+    h+='</section>';
+  }
+  h+='<div class="grid"><section class="card" id="sec-need"><h2>'+(calm?'특별히 집중할<br>코스는 없어요':'<span class="blue">'+need.c+'</span>에<br>집중해 주세요')+'</h2><p class="desc">코스와 관련된 주의 답변 비율이에요</p><div style="margin-top:10px">';
+  G.need.forEach(function(x){h+='<div class="need"><span><b>'+x.c+'</b><small>'+x.qs.join(', ')+'</small></span><span class="num"><b>'+pct(x.rate)+'</b>'+diff(x).t.replace('평소보다 ','').replace('평소와 ','').replace(' 높아요',' 높음').replace(' 낮아요',' 낮음').replace('비슷해요','비슷')+'</span></div>';});
+  h+='</div>'+(G.cmp?'<p class="desc">오른쪽은 평소 교육생과 비교한 값이에요</p>':'')+'</section>';
+  h+='<section class="card" id="sec-want"><h2>'+(top?'교육생은<br><span class="blue">'+tie.slice(0,2).join(', ')+'</span>'+josa(tie.slice(0,2).join(', '),'을','를').slice(-1)+' 골랐어요':'아직 코스를 고른<br>교육생이 없어요')+'</h2><p class="desc num">'+(top?P.length+'명 중 '+G.chosen+'명이 신청했어요':'결과지에서 신청하면 여기에 모여요')+'</p>'+(top?hbars(fill(G.choices,CHOICES),G.chosen):'')+'</section>';
+  h+='<section class="card"><h2>'+(G.types[0]?'<span class="blue">'+esc(G.types[0][0])+'</span>이<br>가장 많아요':'운전 유형')+'</h2>'+hbars(fill(G.types,TYPES),P.length)+'</section>';
+  h+='<section class="card"><h2>'+(G.ages[0]?'<span class="blue">'+esc(G.ages[0][0])+'</span>이 많은<br>기수예요'.replace('이 많은',/이상$/.test(G.ages[0][0])?'이 많은':'가 많은'):'연령대')+'</h2>'+hbars(fill(G.ages,['20대','30대','40대','50대','60대 이상']).sort(function(a,b){return a[0]<b[0]?-1:1;}),P.length)+'</section></div>';
+  $('view').innerHTML=h;
+}
+function pts(p,n){return p.shown.length?p.shown.slice(0,n).map(function(f){var k=ITEMS[f.q].k;return f.v===2?'<span class="'+(p.focus?'red':'str')+'">'+k+'</span>':k;}).join(', '):p.ans?'따로 볼 점 없음':'문항 응답 없음';}
+function person(p){
+  var id=S.ppl.indexOf(p),o=S.open[id];
+  var r='<div class="row"><button data-p="'+id+'" aria-expanded="'+!!o+'"><span class="no num'+(p.focus?' hot':'')+'">'+(p.no||'?')+'</span><span class="tx"><span class="ty">'+esc(p.type||'-')+(p.dup||!p.no?'<span class="flag">번호 확인</span>':'')+'</span><span class="pt">'+pts(p,3)+'</span></span>'+DOWN+'</button>';
+  if(o)r+='<div class="det">'+p.shown.map(function(f){return '<div class="pnt'+(f.v===2&&p.focus?' hot':'')+'"><b>'+ITEMS[f.q].k+'</b><p>'+hl(ITEMS[f.q].watch)+'.</p></div>';}).join('')+
+    (p.novice?'<div class="pnt hot"><b>운전 경력 1년 미만</b><p>'+hl('*기본 조작*부터 확인해 주세요')+'.</p></div>':'')+
+    (p.dup?'<div class="pnt"><b>번호 확인</b><p>같은 번호로 연령대나 성별이 다른 응답이 있어요. 교육생에게 번호를 물어봐 주세요.</p></div>':'')+
+    (!p.no?'<div class="pnt"><b>번호 확인</b><p>입력한 번호가 '+esc(p.num||'비어 있음')+'이에요.</p></div>':'')+
+    '<dl class="info"><div><dt>고른 코스</dt><dd class="'+(p.choice?'blue':'')+'">'+esc(p.choice||'아직 고르지 않았어요')+'</dd></div><div><dt>추천 코스</dt><dd>'+esc(p.rec?p.rec.split(' > ').join(', '):'-')+'</dd></div><div><dt>기본 정보</dt><dd class="num">'+esc([p.age,p.gender,p.career?'경력 '+p.career.replace(' 0개월',''):''].filter(Boolean).join(', ')||'-')+'</dd></div><div><dt>응시 시각</dt><dd class="num">'+esc(p.t)+(p.retake?' (다시 응시함, 첫 응답 기준)':'')+'</dd></div></dl></div>';
+  return r+'</div>';
+}
+function renderPpl(){
+  var P=cur(),F={all:['전체',function(){return true;}],focus:['먼저 봐줄 교육생',function(p){return p.focus;}],check:['번호 확인',function(p){return !p.no||p.dup;}],none:['코스 안 고름',function(p){return !p.choice;}]};
+  var h='<div class="chips">'+Object.keys(F).filter(function(k){return k==='all'||k===S.filter||P.some(F[k][1]);}).map(function(k){return '<button class="chip num" data-f="'+k+'" aria-pressed="'+(S.filter===k)+'">'+F[k][0]+' '+P.filter(F[k][1]).length+'</button>';}).join('')+'</div>';
+  var L=P.filter(F[S.filter][1]),hot=L.filter(F.focus[1]),etc=L.filter(function(p){return !p.focus;});
+  if(!L.length)h+='<div class="card empty">해당하는 교육생이 없어요</div>';
+  if(hot.length)h+='<h2 class="sec num">먼저 봐줄 교육생 <span class="red">'+hot.length+'명</span></h2><div class="card ppl">'+hot.map(person).join('')+'</div>';
+  if(etc.length)h+=(hot.length?'<h2 class="sec num">다른 교육생 '+etc.length+'명</h2>':'')+'<div class="card ppl">'+etc.map(person).join('')+'</div>';
+  $('view').innerHTML=h;
+}
+function ckey(){return S.data.key+(S.cls?'#'+S.cls:'');}
+function defForm(){
+  var c=sess().course,nums=cur().map(function(p){return p.no;}).filter(function(n){return n>0&&n<=128;}),taxi=/개인택시양수/.test(c);
+  var mid=nums.slice().sort(function(a,b){return a-b;})[Math.floor(nums.length/2)]||1,b=S.cls||Math.ceil(mid/32);
+  var g=/버스/.test(c)?'중형버스 (401-404호, 411-414호)':/화물/.test(c)?'화물차 (231-238호)':/택시/.test(c)?'K5 (81-89호)':'아반떼 (91-98호)';
+  return {group:g,total:String(taxi?32:Math.max.apply(null,nums.concat(1))),start:String(taxi?(b-1)*32+1:1),miss:'',off:'',mode:'seq'};
+}
+function renderCar(){
+  var k=ckey(),saved=S.assign[k],f=S.form[k]=S.form[k]||(saved?Object.assign({},saved.form):defForm()),taxi=isTaxi(f.group);
+  var modes=taxi?[['seq','16:16 배치 (기본)'],['fill','16:16 빈자리 채움']]:[['seq','순차배정'],['random','랜덤배정'],['split','16:16 배치'],['fill','16:16 빈자리 채움']];
+  if(taxi&&f.mode!=='fill')f.mode='seq';
+  $('view').innerHTML='<section class="card noprint" id="carEdit"><p class="big">누구를 어느 차에<br>태울까요?</p><form id="carForm"><div class="form">'+
+   '<label class="w2">차량 종류<select name="group">'+Object.keys(GROUPS).map(function(g){return '<option'+(g===f.group?' selected':'')+'>'+g+'</option>';}).join('')+'</select></label>'+
+   '<label>전체 교육인원<input name="total" inputmode="numeric" value="'+esc(f.total)+'"></label><label>시작 번호<input name="start" inputmode="numeric" placeholder="비우면 1번부터" value="'+esc(f.start)+'"></label>'+
+   '<label>없는 번호<input name="miss" placeholder="예: 5, 40-42" value="'+esc(f.miss)+'"></label>'+
+   '<label>쓰지 않는 차량<input name="off" placeholder="예: 82, 84" value="'+esc(f.off)+'"></label>'+
+   '<label class="w2">배정 방식<select name="mode">'+modes.map(function(m){return '<option value="'+m[0]+'"'+(m[0]===f.mode?' selected':'')+'>'+m[1]+'</option>';}).join('')+'</select></label></div>'+
+   '<p class="msg err" id="formErr" role="alert"></p><button class="btn p wide">배정하기</button></form></section><div id="carOut"></div>';
+  renderCarOut();
+}
+function carMsg(t,err){var m=$('carMsg');if(m){m.textContent=t;m.className='msg'+(err?' err':'');}}
+function renderCarOut(){
+  var k=ckey(),a=S.assign[k],el=$('carOut');if(!el)return;
+  $('carEdit').hidden=!!a&&!S.edit[k];
+  if(!a||S.edit[k]){el.innerHTML='';return;}
+  var A=isTaxi(a.form.group)?groupA(a):null,N=carNotes(a,S.ppl),hot=N.filter(function(c){return c.hot;}),noAns=a.list.filter(function(x){return !S.ppl.some(function(p){return p.no===x[0];});}).length,prev=$('carMsg')?$('carMsg').textContent:'';
+  var hc=hot.map(function(c){return c.v+'호';});
+  el.innerHTML='<section class="card noprint"><p class="big num">'+(hot.length?'<span class="red">'+(hc.length>3?hc.slice(0,3).join(', ')+' 외 '+(hc.length-3)+'대':hc.join(', '))+'</span>에<br>먼저 봐줄 교육생이 있어요':a.cars.length+'대에 '+a.list.length+'명을<br>배정했어요')+'</p>'+
+   '<p class="desc num">'+esc(a.form.group.replace(/ \(.*/,''))+' '+a.cars.length+'대, '+a.start+'~'+(a.start+a.total-1)+'번'+(a.form.miss?', 없는 번호 '+esc(a.form.miss):'')+(noAns?'. 진단을 안 한 교육생이 '+noAns+'명 있어요':'')+'</p>'+
+   '<div class="acts"><button class="btn p" data-act="ppt">PPT 저장</button><button class="btn s" data-act="print">안내문 인쇄</button><button class="btn" data-act="copy">안내문 복사</button><button class="btn" data-act="csv">CSV 저장</button><button class="btn" data-act="edit">다시 배정</button></div><p class="msg" id="carMsg" role="status">'+esc(prev)+'</p></section>'+
+  '<h2 class="ptitle">'+esc(dlabel(sess().date)+' '+sess().course)+' 차량별 지도 안내</h2><div class="cars">'+N.map(function(c){
+    return '<section class="card car"><h3 class="num">'+c.v+'호</h3><div class="say'+(c.hot?' hot':'')+'">'+(c.lead.length?c.lead.map(function(l){return '<p><span class="who num">'+l.no+'번'+(c.hot?' 교육생을 먼저 봐 주세요':' 교육생')+'</span>'+hl(l.w)+'</p>';}).join(''):c.none)+'</div>'+c.seats.map(function(s){
+      var f=s.ps.some(function(p){return p.focus;});
+      return '<div class="seat"><span class="no num'+(f?' hot':'')+'">'+s.no+'</span><span class="tx">'+(A?'<span class="flag" style="margin:0 6px 0 0">'+(A.has(s.no)?'A조':'B조')+'</span>':'')+(s.ps.length?s.ps.map(function(p){return '<b>'+esc(p.type||'-')+'</b>'+(p.dup?'<span class="flag">번호 확인</span>':'')+'<br>'+pts(p,2);}).join('<br>'):'진단 안 함')+'</span></div>';}).join('')+'</section>';
+  }).join('')+'</div>';
+}
+function doAssign(){
+  var a,k=ckey();try{a=makeAssign(Object.assign({},S.form[k]));}catch(e){$('formErr').textContent=e.message;return;}
+  $('formErr').textContent='';S.assign[k]=a;S.dirty[k]=true;S.edit[k]=false;renderCarOut();carMsg('저장하고 있어요');window.scrollTo(0,0);
+  call({type:'assign',key:k,assign:a}).then(function(r){if(!r||!r.ok)throw 0;if(S.assign[k]===a)S.dirty[k]=false;carMsg('저장했어요. 휴대폰에서도 같은 배정을 볼 수 있어요');}).catch(function(){carMsg('서버에 저장하지 못해서 이 화면에서만 보여요',true);});
+}
+function fname(ext){var s=sess();return '차량배정_'+s.date+'_'+s.course+(S.cls?'_'+S.cls+'반':'')+'.'+ext;}
+function saveBlob(b,n){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);}
+function noteText(a){
+  var s=sess();
+  return dlabel(s.date)+' '+s.course+' 차량별 지도 안내\n\n'+carNotes(a,S.ppl).map(function(c){return c.v+'호 ('+c.seats.map(function(x){return x.no;}).join(', ')+'번)\n'+(c.lead.length?c.lead.map(function(l){return l.no+'번'+(c.hot?' 교육생을 먼저 봐 주세요. ':' 교육생은 ')+plain(l.w);}).join('\n'):c.none);}).join('\n\n');
+}
+function script(u){return new Promise(function(ok,no){var s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=function(){no(new Error('load'));};document.head.appendChild(s);});}
+function photo(n){return fetch('vehicles/'+encodeURIComponent(n)).then(function(r){if(!r.ok)throw 0;return r.blob();}).then(function(b){return new Promise(function(ok){var f=new FileReader();f.onload=function(){var i=new Image();i.onload=function(){ok({d:f.result,r:i.width/i.height});};i.onerror=function(){ok(null);};i.src=f.result;};f.readAsDataURL(b);});}).catch(function(){return null;});}
+function savePpt(a){
+  carMsg('PPT를 만들고 있어요.');
+  return (window.PptxGenJS?Promise.resolve():script('https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js')).then(function(){
+    return Promise.all((PHOTOS[a.form.group]||[]).map(photo));
+  }).then(function(ph){
+    var P=new PptxGenJS();P.layout='LAYOUT_WIDE';var s=P.addSlide(),L=.28,T=.38,W=12.45,H=6.65,v=a.cars,n=v.length;
+    function cell(x,y,w,h,t,fs,o){o=o||{};s.addText(String(t),{shape:P.ShapeType.rect,x:x,y:y,w:w,h:h,fontSize:fs,bold:true,fontFace:'맑은 고딕',align:'center',valign:'middle',margin:0,color:o.c||'000000',fill:{color:o.f||'FFFFFF'},line:{color:'000000',width:o.l||1}});}
+    function thick(x,y,w){s.addShape(P.ShapeType.rect,{x:x,y:y,w:w,h:2.4/72,fill:{color:'000000'}});}
+    function head(x,w,h){v.forEach(function(c,i){cell(x+w*i,T,w,h,c+'호',n<=9?23:20,{c:'C00000',l:1.2});thick(x+w*i,T,w);thick(x+w*i,T+h-2.4/72,w);});}
+    function body(x,y,w,h,col,rows,fs){v.forEach(function(c,i){for(var r=0;r<Math.max(rows,1);r++)cell(x+w*i,y+h*r,w,h,col(c)[r]||'',fs);});}
+    function of(c,f){return a.list.filter(function(p){return p[1]===c&&(!f||f(p[0]));}).map(function(p){return p[0];});}
+    function most(f){return Math.max.apply(null,v.map(function(c){return of(c,f).length;}));}
+    if(isTaxi(a.form.group)){
+      var A=groupA(a),fa=function(x){return A.has(x);},fb=function(x){return !A.has(x);},ra=most(fa),rb=most(fb),hh=.62,gap=.18,use=H-hh-gap,ha=use*ra/(ra+rb),hb=use*rb/(ra+rb),fw=1.2,w=(W-fw)/n,fs=n<=9?21:19;
+      cell(L,T,fw,hh+ha,'A조',31,{f:'DDEBF7',l:1.2});if(rb)cell(L,T+hh+ha+gap,fw,hb,'B조',31,{f:'E2EFDA',l:1.2});
+      head(L+fw,w,hh);
+      if(ra)body(L+fw,T+hh,w,ha/ra,function(c){return of(c,fa);},ra,fs);if(rb)body(L+fw,T+hh+ha+gap,w,hb/rb,function(c){return of(c,fb);},rb,fs);
+    }else{var m=most(),cw=W/n;head(L,cw,.65);body(L,T+.65,cw,(H-.65)/m,function(c){return of(c);},m,n<=9?27:23);}
+    var SW=13.333,SH=7.5;
+    ph.forEach(function(p,i){if(!p)return;var q=P.addSlide(),w,h;
+      if(i===0){if(p.r>SW/SH){h=SH;w=h*p.r;}else{w=SW;h=w/p.r;}}else{w=Math.min(SW*.84,SH*.84*p.r);h=w/p.r;}
+      q.addImage({data:p.d,x:(SW-w)/2,y:(SH-h)/2,w:w,h:h});});
+    var miss=ph.filter(function(p){return !p;}).length;
+    return P.writeFile({fileName:fname('pptx')}).then(function(){carMsg(miss?'PPT를 저장했어요. 차량 사진을 찾지 못해 배정표만 넣었어요.':'PPT를 저장했어요.');});
+  }).catch(function(){carMsg('PPT를 만들지 못했어요. 인터넷 연결을 확인해 주세요.',true);});
+}
+function renderQr(){
+  var i=Math.max(0,COURSE_KEYS.indexOf(S.qr||(sess()||{}).course));S.qr=COURSE_KEYS[i];
+  var base=/^https?:/.test(location.protocol)&&/dashboard\.html$/.test(location.pathname)?location.origin+location.pathname.replace(/dashboard\.html$/,''):SITE,u=base+'?c='+i;
+  $('view').innerHTML='<section class="card"><p class="big">이 QR을<br>교육생에게 보여 주세요</p><p class="desc">교육과정이 자동으로 정해져서 잘못 고를 일이 없어요</p><div class="form"><label class="w2">교육과정<select id="qrSel">'+COURSE_KEYS.map(function(c){return '<option'+(c===S.qr?' selected':'')+'>'+c+'</option>';}).join('')+'</select></label></div><div class="qr"><div id="qrbox"></div><div><h2>'+S.qr+'</h2><p class="url">'+esc(u)+'</p></div></div></section>';
+  (window.QRCode?Promise.resolve():script('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js')).then(function(){var b=$('qrbox');if(b){b.innerHTML='';new QRCode(b,{text:u,width:240,height:240,correctLevel:QRCode.CorrectLevel.M});}}).catch(function(){var b=$('qrbox');if(b)b.textContent='QR을 만들지 못했어요. 아래 주소를 사용해 주세요.';});
+}
+
+/* ==================== 5. 이벤트 ==================== */
+$('gateForm').addEventListener('submit',function(e){e.preventDefault();var c=$('code').value.trim();if(!c)return;S.demo=false;S.code=c;$('gateErr').textContent='';$('gateBtn').disabled=true;load().then(function(){$('gateBtn').disabled=false;});});
+$('demoBtn').addEventListener('click',function(){S.demo=true;load();});
+$('sess').addEventListener('change',function(){load(this.value);});
+$('reload').addEventListener('click',function(){var b=this;b.disabled=true;load(S.data.key).then(function(){b.disabled=false;});});
+document.querySelector('.tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(b){S.tab=b.dataset.tab;render();window.scrollTo(0,0);}});
+$('cls').addEventListener('click',function(e){var b=e.target.closest('button');if(b){S.cls=+b.dataset.cls;render();}});
+$('view').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.go==='focus'){S.tab='ppl';S.filter='focus';render();window.scrollTo(0,0);}
+  else if(b.dataset.go){var t=$('sec-'+b.dataset.go),hd=document.querySelector('header').offsetHeight;window.scrollTo({top:t.getBoundingClientRect().top+window.scrollY-hd-14,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});}
+  else if(b.dataset.f){S.filter=b.dataset.f;renderPpl();}
+  else if(b.dataset.p){S.open[b.dataset.p]=!S.open[b.dataset.p];renderPpl();var n=document.querySelector('[data-p="'+b.dataset.p+'"]');if(n)n.focus({preventScroll:true});}
+  else if(b.dataset.act){
+    var a=S.assign[ckey()],k=b.dataset.act;if(!a)return;
+    if(k==='edit'){S.edit[ckey()]=true;renderCarOut();window.scrollTo(0,0);}
+    if(k==='ppt')savePpt(a);
+    if(k==='csv')saveBlob(new Blob(['﻿교육생 번호,배정 차량\r\n'+a.list.map(function(x){return x[0]+','+x[1]+'호';}).join('\r\n')],{type:'text/csv'}),fname('csv'));
+    if(k==='print')window.print();
+    if(k==='copy'){(navigator.clipboard?navigator.clipboard.writeText(noteText(a)):Promise.reject()).then(function(){carMsg('안내문을 복사했어요.');}).catch(function(){carMsg('복사하지 못했어요. 안내문 인쇄를 이용해 주세요.',true);});}
+  }
+});
+$('view').addEventListener('input',function(e){var f=S.form[ckey()];if(e.target.form&&e.target.form.id==='carForm'&&f)f[e.target.name]=e.target.value;});
+$('view').addEventListener('change',function(e){
+  if(e.target.id==='qrSel'){S.qr=e.target.value;renderQr();}
+  if(e.target.name==='group'){S.form[ckey()].group=e.target.value;S.form[ckey()].off='';renderCar();}
+});
+$('view').addEventListener('submit',function(e){e.preventDefault();doAssign();});
+setInterval(function(){
+  if(!S.data||S.demo||document.hidden)return;
+  var d=new Date(),t=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+  if(S.data.key.indexOf(t)===0)load(S.data.key,true);
+},30000);
+
+/* ==================== 6. 예시 데이터 (가상 응답) ==================== */
+var demoDb=null;
+function demoServer(o){
+  if(!demoDb)demoDb=makeDemo();
+  if(o.type==='assign')return {ok:true};
+  var k=demoDb.by[o.key]?o.key:demoDb.sessions[0].key;
+  return {sessions:demoDb.sessions,key:k,rows:demoDb.by[k],base:demoDb.base,assigns:{}};
+}
+function makeDemo(){
+  var seed=20270105;function rnd(){seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296;}
+  function pick(w){var t=w.reduce(function(a,b){return a+b;},0),x=rnd()*t;for(var i=0;i<w.length;i++){x-=w[i];if(x<0)return i;}return 0;}
+  var W=[[7,2,1,.4],[5,1.5,.5,3],[5,2,2.5,1],[6,2.5,.8,.8],[6,3.5,.5,.2],[7,.5,2,.2],[8,1,.6,.5],[6.5,1.2,1,1.3],[2,6,1,1],[9.2,.1,.2,.3],[6.5,1.2,1.8,.5],[8,.8,.6,.7],[6,3,.6,.5],[8,1,.4,.5]];
+  var typeOf=[2,3,6,1,6,2,3,0,4,2,1,4,3,2],rec=[['곡선제동코스','시가지코스','위험회피코스'],['직선제동코스','벨트/운전자세','위험회피코스'],['시가지코스','위험회피코스','직선제동코스'],['위험회피코스','곡선제동코스','시가지코스'],['위험회피코스','방향전환코스','시가지코스'],['곡선제동코스','직선제동코스','슬라롬코스'],['슬라롬코스','직선제동코스','벨트/운전자세']];
+  var defs=[['2027-01-11','개인택시양수교육',65,32,[3,12],[0,1,3,5,3]],['2027-01-08','일반기본교육',1,28,[2,8,4],[5,3,2,1,0]],['2027-01-06','화물자격교육',1,30,[3,10],[1,3,3,2,1]]];
+  var by={},base={n:0,cnt:W.map(function(){return [0,0,0,0];})};
+  function answers(hot){var care=rnd();return W.map(function(w,q){var x=w.slice();if(care<.3)x[0]*=4;if(care>.85)x[0]*=.25;if(hot&&hot.indexOf(q)>=0)x[0]*=.4;return pick(x)+1;});}
+  for(var i=0;i<400;i++){base.n++;answers().forEach(function(a,q){base.cnt[q][a-1]++;});}
+  var ss=defs.map(function(d){
+    var key=d[0]+'|'+d[1],rows=by[key]=[];
+    for(var j=0;j<d[3];j++){
+      if(rnd()<.06)continue;
+      var ans=answers(d[4]),sc=[0,0,0,0,0,0];ans.forEach(function(a,q){var v=ITEMS[q].risk[a-1],t=typeOf[q]===6?5:typeOf[q];sc[t]+=v*(t===0?3:1)+(t===0?.5:0);});
+      var t=ans.filter(function(a){return a===1;}).length>=13?6:sc.indexOf(Math.max.apply(null,sc)),ageI=pick(d[5]);
+      rows.push({t:'09:'+(10+j%20),num:String(d[2]+j),ans:ans,age:['20대','30대','40대','50대','60대 이상'][ageI],gender:rnd()<.9?'남자':'여자',career:(ageI===0&&rnd()<.3?0:3+ageI*8+Math.floor(rnd()*5))+'년 6개월',result:TYPES[t],rec:rec[t].join(' > '),choice:rnd()<.9?rec[t][pick([5,3,2])]:''});
+    }
+    return {key:key,date:d[0],course:d[1],n:rows.length};
+  });
+  return {sessions:ss,by:by,base:base};
+}
+(function(){var c=store('carbti_code');if(/[?&]demo=1/.test(location.search)){S.demo=true;load();}else if(c){S.code=c;load();}})();
+</script>
+</body>
+</html>
