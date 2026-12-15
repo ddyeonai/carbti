@@ -114,7 +114,7 @@
   .stat-row.me i { background:#0057c2; }
   .stat-row.me div > span:last-child { color:#0057c2; }
   .stat-me { background:#0057c2; color:#fff; font-size:12px; border-radius:6px; padding:2px 7px; margin-left:7px; }
-  .result-card .stat-base { font-size:13px; color:#666; line-height:1.6; margin-top:24px; word-break:keep-all; }
+  .result-card .stat-top { font-size:22px; font-weight:800; color:#0057c2; line-height:1.45; letter-spacing:-.5px; word-break:keep-all; }
   .privacy-note { color:rgba(255,255,255,0.85); font-size:13px; line-height:1.6; margin-top:16px; max-width:520px; word-break:keep-all; }
   .crs-select:disabled { opacity:1; background-image:none !important; }
   .traits { display:flex; flex-wrap:wrap; gap:8px; }
@@ -146,7 +146,7 @@
   </div>
   <button class="btn-start" id="btnStart" disabled></button>
   <div class="privacy-note" id="txtPrivacy"></div>
-  <div class="main-notice" id="txtNotice">본 테스트는 교육 목적으로 제작되었습니다 · v11.1</div>
+  <div class="main-notice" id="txtNotice">본 테스트는 교육 목적으로 제작되었습니다 · v11.2</div>
   <div id="txtFooter" style="width:100%;max-width:520px;text-align:right;margin-top:12px;color:rgba(255,255,255,0.3);font-size:11px;line-height:1.6;">
     한국교통안전공단 상주교통안전체험교육센터<br>이도연 교수 제작
   </div>
@@ -312,8 +312,7 @@
       statMe:"나",
       statHabit:"같은 유형이 자주 고른 답",
       statNoHabit:"조심해야 할 답을 고른 사람이 거의 없는 유형이에요.",
-      statChoice:"같은 유형이 신청한 코스",
-      statBase:"{d}부터 진단한 교육생 {n}명의 응답이에요. 개인을 알아볼 수 있는 정보는 없어요.",
+      statChoice:"같은 유형이 가장 많이 선택한 코스", statTop:"100명 중 {p}명이 이 코스를 골랐어요", statWait:"아직 같은 유형의 코스 신청이 모이고 있어요.",
       statHabits:["노란불에 지나가려는 편", "답답하면 추월하는 편", "길이 비면 속도를 내는 편", "졸려도 계속 가는 편", "빗길에서 속도를 안 줄이는 편", "잠깐이면 아무 데나 세우는 편", "교차로에 먼저 들어가려는 편", "내 운전 실력을 믿는 편", "운전 중 휴대폰을 보는 편", "", "피곤해도 그냥 가는 편", "대화나 내비에 앞을 놓치는 편", "앞차에 바짝 붙는 편", "가까우면 벨트나 자세를 소홀히 하는 편"],
       privacyNote:"진단 결과와 신청한 코스는 교육번호와 함께 저장되며, 담당 교수가 안전 지도에 활용합니다.",
       pickGuide:"결과를 읽어 보고, 가장 체험해 보고 싶은 코스를 하나 골라 주세요.",
@@ -397,8 +396,7 @@
       statMe:"You",
       statHabit:"Answers your type often chose",
       statNoHabit:"Hardly anyone of this type chose a risky answer.",
-      statChoice:"Courses your type signed up for",
-      statBase:"Based on {n} trainees tested since {d}. It contains nothing that identifies a person.",
+      statChoice:"Course your type chose most", statTop:"{p} out of 100 chose this course", statWait:"Course sign-ups from your type are still coming in.",
       statHabits:["Goes through on yellow", "Overtakes when frustrated", "Speeds up on empty roads", "Keeps driving when sleepy", "Doesn't slow down in rain", "Stops anywhere if it's quick", "Enters intersections first", "Trusts their own driving skill", "Looks at the phone while driving", "", "Keeps going when tired", "Misses the road while talking or using navigation", "Follows too closely", "Skips the belt or good posture on short trips"],
       privacyNote:"Your result and chosen course are saved with your training ID, and your professor uses them for safety coaching.",
       pickGuide:"Read your result, then choose the one course you most want to try.",
@@ -482,8 +480,7 @@
       statMe:"我",
       statHabit:"同类型常选的回答",
       statNoHabit:"此类型几乎没有人选择需要注意的回答。",
-      statChoice:"同类型申请的课程",
-      statBase:"基于{d}起参加诊断的{n}名学员的回答，不含可识别个人的信息。",
+      statChoice:"同类型选择最多的课程", statTop:"每100人中有{p}人选择了此课程", statWait:"同类型的课程申请仍在收集中。",
       statHabits:["黄灯时倾向于通过", "不耐烦时会超车", "路空时会加速", "困了也继续开", "雨天不减速", "短时间就随意停车", "路口抢先进入", "相信自己的驾驶技术", "开车时看手机", "", "疲劳也继续开", "聊天或操作导航时忽略前方", "跟车过近", "短途时忽视安全带或坐姿"],
       privacyNote:"诊断结果和所选课程将与培训编号一起保存，供负责教授用于安全指导。",
       pickGuide:"请阅读结果，选择一个您最想体验的课程。",
@@ -653,7 +650,7 @@
     document.getElementById("txtDesc").innerHTML = t.desc;
     document.getElementById("txtCourseLabel").textContent = t.courseLabel;
     document.getElementById("txtEduLabel").textContent = t.eduLabel;
-    document.getElementById("txtNotice").textContent = t.notice + " · v11.1";
+    document.getElementById("txtNotice").textContent = t.notice + " · v11.2";
     document.getElementById("txtPrivacy").textContent = t.privacyNote;
     document.getElementById("txtPickGuide").textContent = t.pickGuide;
     document.getElementById("txtFooter").innerHTML = t.footer;
@@ -902,13 +899,13 @@
     function per(a, b) { return Math.round(a / b * 100); }
     function put(s, o) { return s.replace(/\{(\w+)\}/g, function(_, k){ return o[k]; }); }
     function row(name, p, max, me) {
-      return '<div class="stat-row' + (me ? ' me' : '') + '"><div><span>' + name + (me === 2 ? '<span class="stat-me">' + t.statMe + '</span>' : '') + '</span><span>' + p + '%</span></div><i style="width:' + (max ? p / max * 100 : 0) + '%"></i></div>';
+      return '<div class="stat-row' + (me & 1 ? ' me' : '') + '"><div><span>' + name + (me & 2 ? '<span class="stat-me">' + t.statMe + '</span>' : '') + '</span><span>' + p + '%</span></div><i style="width:' + (max ? p / max * 100 : 0) + '%"></i></div>';
     }
     var list = typeKeys.map(function(k){ return { k:k, c:d.types[ko.types[k].name] || 0 }; }).sort(function(a, b){ return b.c - a.c; });
     var rank = list.filter(function(x){ return x.c > d.mine; }).length + 1;
     var h = '<p class="stat-head">' + put(t.statHead, { p:Math.max(1, per(d.mine, d.n)) }) + '</p><p class="stat-sub">' + (rank === 1 ? t.statRank1 : put(t.statRank, { r:rank })) + '</p>';
     if (d.age && per(d.age.mine, d.age.n) > 0) h += '<p class="stat-sub">' + put(t.statAge, { a:t.ageOptions[ageIdx], p:per(d.age.mine, d.age.n) }) + '</p>';
-    h += '<p class="stat-sec">' + t.statTypes + '</p>' + list.map(function(x){ return row(t.types[x.k].name, per(x.c, d.n), per(list[0].c, d.n), x.k === statKey ? 2 : 0); }).join("");
+    h += '<p class="stat-sec">' + t.statTypes + '</p>' + list.map(function(x){ return row(t.types[x.k].name, per(x.c, d.n), per(list[0].c, d.n), x.k === statKey ? 3 : 0); }).join("");
     if (d.ans) {
       // 전체 교육생보다 두드러지게 많이 고른 답 3개
       var hb = STAT_RISK.map(function(r, q){
@@ -917,13 +914,16 @@
       }).filter(function(x){ return x.m >= 0.2; }).sort(function(a, b){ return b.up - a.up; }).slice(0, 3).sort(function(a, b){ return b.m - a.m; });
       h += '<p class="stat-sec">' + t.statHabit + '</p>' + (hb.length ? hb.map(function(x){ return row(t.statHabits[x.q], Math.round(x.m * 100), 100, 1); }).join("") : '<p class="stat-sub">' + t.statNoHabit + '</p>');
     }
-    // 다른 사람의 선택에 끌려가지 않도록 코스를 신청한 뒤에만 보여줌
-    if (d.choice && appliedKey) {
+    // 같은 유형이 가장 많이 선택한 코스 (서버가 10명 이상 모였을 때만 보내줌)
+    h += '<p class="stat-sec">' + t.statChoice + '</p>';
+    if (d.choice) {
       var cs = courseKeys.map(function(k){ return { k:k, c:d.choice[ko.courses[k].name] || 0 }; }).filter(function(x){ return x.c; }).sort(function(a, b){ return b.c - a.c; });
-      var sum = cs.reduce(function(s, x){ return s + x.c; }, 0);
-      h += '<p class="stat-sec">' + t.statChoice + '</p>' + cs.slice(0, 3).map(function(x){ return row(t.courses[x.k].name, per(x.c, sum), per(cs[0].c, sum), x.k === appliedKey ? 2 : 0); }).join("");
-    }
-    card.innerHTML = h + '<p class="stat-base">' + put(t.statBase, { n:d.n, d:d.from.replace(/-/g, ".") }) + '</p>';
+      var sum = cs.reduce(function(s, x){ return s + x.c; }, 0), top = cs.filter(function(x){ return x.c === cs[0].c; });
+      h += '<p class="stat-top">' + top.map(function(x){ return t.courses[x.k].name; }).join(", ") + '</p>';
+      if (top.length === 1) h += '<p class="stat-sub">' + put(t.statTop, { p:per(cs[0].c, sum) }) + '</p>';
+      h += cs.slice(0, 3).map(function(x){ return row(t.courses[x.k].name, per(x.c, sum), per(cs[0].c, sum), (x.c === cs[0].c ? 1 : 0) + (x.k === appliedKey ? 2 : 0)); }).join("");
+    } else h += '<p class="stat-sub">' + t.statWait + '</p>';
+    card.innerHTML = h;
   }
 
   // ===== 체험 희망 코스 고르기 =====
