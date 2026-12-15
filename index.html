@@ -80,6 +80,43 @@
   .course-list { display:flex; flex-direction:column; gap:10px; }
   .course-item { display:flex; align-items:flex-start; gap:12px; background:#f0f4ff; border-radius:12px; padding:12px 14px; }
   .course-num { background:#0057c2; color:#fff; width:24px; height:24px; border-radius:50%; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:2px; }
+  .pick { background:#f0f4ff; border:2px solid transparent; border-radius:14px; transition:border-color .15s, background .15s; }
+  .pick.on { border-color:#0057c2; background:#e6efff; }
+  .pick-main { width:100%; display:flex; align-items:flex-start; gap:12px; padding:14px; background:none; border:none; text-align:left; font:inherit; color:#222; cursor:pointer; }
+  .pick-name { font-size:16px; font-weight:800; line-height:1.4; display:block; }
+  .pick-desc { color:#555; font-size:14px; line-height:1.55; display:block; margin-top:2px; word-break:keep-all; }
+  .pick-txt { flex:1; min-width:0; }
+  .pick-mark { width:26px; height:26px; border-radius:50%; border:2px solid #aebfe3; background:#fff; color:#fff; font-size:15px; line-height:22px; text-align:center; flex-shrink:0; }
+  .pick.on .pick-mark { background:#0057c2; border-color:#0057c2; }
+  .pick-more { width:100%; min-height:44px; background:none; border:none; border-top:1px solid #d7e1f7; color:#0057c2; font-size:14px; font-weight:700; cursor:pointer; }
+  .pick-detail { display:none; padding:4px 14px 16px; }
+  .pick.open .pick-detail { display:block; }
+  .pick-detail dt { font-size:13px; font-weight:800; color:#003087; margin-top:10px; }
+  .pick-detail dd { font-size:14px; color:#444; line-height:1.7; word-break:keep-all; }
+  .pick-detail video { width:100%; border-radius:12px; margin-top:14px; background:#000; }
+  .pick-guide { margin-bottom:14px; }
+  .btn-apply { width:100%; background:#0057c2; color:#fff; border:none; border-radius:14px; padding:16px; font-size:16px; font-weight:800; cursor:pointer; margin-top:14px; -webkit-appearance:none; }
+  .btn-apply:disabled { background:#c5d0e6; color:#54627f; cursor:default; }
+  .pick-status { font-size:14px; line-height:1.6; margin-top:10px; text-align:center; min-height:22px; color:#444; word-break:keep-all; }
+  .pick-status.ok { color:#00703c; font-weight:700; }
+  .pick-status.err { color:#c62828; font-weight:700; }
+  .btn-stat { width:100%; min-height:54px; background:#fff; color:#0057c2; border:2px solid #0057c2; border-radius:14px; font-size:16px; font-weight:800; cursor:pointer; margin-bottom:14px; -webkit-appearance:none; }
+  .result-card .stat-head { font-size:22px; line-height:1.45; font-weight:800; color:#222; letter-spacing:-.5px; word-break:keep-all; }
+  .stat-head b { color:#0057c2; }
+  .result-card .stat-sub { font-size:15px; color:#555; line-height:1.6; margin-top:6px; word-break:keep-all; }
+  .stat-sub b { color:#0057c2; }
+  .result-card .stat-sec { font-size:16px; font-weight:800; color:#003087; margin:26px 0 4px; }
+  .stat-row { margin-top:12px; font-size:15px; color:#555; }
+  .stat-row div { display:flex; justify-content:space-between; gap:12px; line-height:1.45; word-break:keep-all; }
+  .stat-row div > span:last-child { flex-shrink:0; }
+  .stat-row i { display:block; height:10px; border-radius:5px; background:#cfd8ea; margin-top:5px; min-width:4px; }
+  .stat-row.me { color:#111; font-weight:800; }
+  .stat-row.me i { background:#0057c2; }
+  .stat-row.me div > span:last-child { color:#0057c2; }
+  .stat-me { background:#0057c2; color:#fff; font-size:12px; border-radius:6px; padding:2px 7px; margin-left:7px; }
+  .result-card .stat-base { font-size:13px; color:#666; line-height:1.6; margin-top:24px; word-break:keep-all; }
+  .privacy-note { color:rgba(255,255,255,0.85); font-size:13px; line-height:1.6; margin-top:16px; max-width:520px; word-break:keep-all; }
+  .crs-select:disabled { opacity:1; background-image:none !important; }
   .traits { display:flex; flex-wrap:wrap; gap:8px; }
   .trait-chip { background:#eef3ff; color:#0057c2; border-radius:50px; padding:5px 14px; font-size:13px; font-weight:600; }
   .btn-retry { width:100%; background:#003087; color:#fff; border:none; border-radius:14px; padding:16px; font-size:16px; font-weight:800; cursor:pointer; margin-top:8px; -webkit-appearance:none; }
@@ -104,11 +141,12 @@
     <div class="intake-label" id="txtCourseLabel">📋 수강 중인 교육과정을 선택해주세요</div>
     <select class="crs-select" id="courseSelect"></select>
     <div class="intake-label" id="txtEduLabel" style="margin-top:20px;">🔢 교육번호를 입력해주세요</div>
-    <input class="edu-input" id="eduNum" type="text" maxlength="20">
+    <input class="edu-input" id="eduNum" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off">
     <div class="intake-error" id="intakeError"></div>
   </div>
   <button class="btn-start" id="btnStart" disabled></button>
-  <div class="main-notice" id="txtNotice">본 테스트는 교육 목적으로 제작되었습니다 · v10.2</div>
+  <div class="privacy-note" id="txtPrivacy"></div>
+  <div class="main-notice" id="txtNotice">본 테스트는 교육 목적으로 제작되었습니다 · v11.1</div>
   <div id="txtFooter" style="width:100%;max-width:520px;text-align:right;margin-top:12px;color:rgba(255,255,255,0.3);font-size:11px;line-height:1.6;">
     한국교통안전공단 상주교통안전체험교육센터<br>이도연 교수 제작
   </div>
@@ -195,8 +233,11 @@
     </div>
     <div class="result-card"><h3 id="txtDescHeading">📋 유형 설명</h3><p id="rDesc"></p></div>
     <div class="result-card"><h3 id="txtTraitsHeading">⚠️ 주요 특성</h3><div class="traits" id="rTraits"></div></div>
-    <div class="result-card"><h3 id="txtCoursesHeading">🏫 추천 체험교육 코스</h3><div class="course-list" id="rCourses"></div></div>
-    <div class="result-card"><h3 id="rVideoTitle">📹 추천 코스 미리보기</h3><div id="videoWrap" style="margin-top:10px;"></div></div>
+    <button class="btn-stat" id="btnStat" type="button" aria-expanded="false" aria-controls="statCard"></button>
+    <div class="result-card" id="statCard" role="status" hidden></div>
+    <div class="result-card"><h3 id="txtCoursesHeading">🏫 추천 체험교육 코스</h3><p class="pick-guide" id="txtPickGuide"></p><div class="course-list" id="rCourses" role="radiogroup"></div>
+      <button class="btn-apply" id="btnApply" type="button" disabled></button>
+      <div class="pick-status" id="pickStatus" role="status"></div></div>
     <button class="btn-retry" id="btnRetry">🔄 다시 테스트하기</button>
     <button class="btn-share" id="btnShare">📤 결과 공유하기</button>
   </div>
@@ -212,7 +253,7 @@
   // ===== 코스 (언어 무관 데이터: 영상, 연관유형) =====
   var courseKeys = ["direction","urban","curvebrake","linebrake","avoid","slalom","belt","theory"];
   var courseVideo = {
-    direction:null, urban:"videos/시가지코스.mp4", curvebrake:"videos/곡선제동코스.mp4",
+    direction:"videos/방향전환코스.mp4", urban:"videos/시가지코스.mp4", curvebrake:"videos/곡선제동코스.mp4",
     linebrake:"videos/직선제동코스.mp4", avoid:"videos/위험회피코스.mp4", slalom:"videos/슬라롬코스.mp4",
     belt:"videos/벨트운전자세.mp4", theory:null
   };
@@ -259,6 +300,35 @@
   // ===== 다국어 텍스트 =====
   var i18n = {
     ko: {
+      statOpen:"📊 내 유형 통계 보기",
+      statClose:"통계 접기",
+      statLoading:"통계를 불러오고 있어요",
+      statErr:"통계를 불러오지 못했어요. 잠시 뒤에 다시 눌러 주세요.",
+      statFew:"아직 통계를 보여드릴 만큼 응답이 모이지 않았어요.",
+      statHead:"교육생 100명 중 <b>{p}명</b>이<br>나와 같은 유형이에요",
+      statRank1:"7개 유형 중 가장 많아요", statRank:"7개 유형 중 {r}번째로 많아요",
+      statAge:"{a}에서는 100명 중 <b>{p}명</b>이 이 유형이에요",
+      statTypes:"유형별 비율",
+      statMe:"나",
+      statHabit:"같은 유형이 자주 고른 답",
+      statNoHabit:"조심해야 할 답을 고른 사람이 거의 없는 유형이에요.",
+      statChoice:"같은 유형이 신청한 코스",
+      statBase:"{d}부터 진단한 교육생 {n}명의 응답이에요. 개인을 알아볼 수 있는 정보는 없어요.",
+      statHabits:["노란불에 지나가려는 편", "답답하면 추월하는 편", "길이 비면 속도를 내는 편", "졸려도 계속 가는 편", "빗길에서 속도를 안 줄이는 편", "잠깐이면 아무 데나 세우는 편", "교차로에 먼저 들어가려는 편", "내 운전 실력을 믿는 편", "운전 중 휴대폰을 보는 편", "", "피곤해도 그냥 가는 편", "대화나 내비에 앞을 놓치는 편", "앞차에 바짝 붙는 편", "가까우면 벨트나 자세를 소홀히 하는 편"],
+      privacyNote:"진단 결과와 신청한 코스는 교육번호와 함께 저장되며, 담당 교수가 안전 지도에 활용합니다.",
+      pickGuide:"결과를 읽어 보고, 가장 체험해 보고 싶은 코스를 하나 골라 주세요.",
+      moreOpen:"자세히 보기",
+      moreClose:"접기",
+      howTitle:"이렇게 체험해요",
+      learnTitle:"이런 점이 좋아져요",
+      applyNone:"코스를 하나 골라 주세요",
+      applyBtn:"이 코스 신청하기",
+      applySaving:"저장하고 있어요",
+      applyDone:"신청 완료",
+      applyChange:"이 코스로 바꾸기",
+      applyOk:"신청했어요. 다른 코스를 눌러 바꿀 수 있어요.",
+      applyErr:"저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.",
+      courseMore:{"direction": ["라바콘으로 둘러싸인 좁은 공간에 들어가 차를 돌려 나옵니다. 앞뒤로 조금씩 움직이며 차의 앞뒤 모서리가 어디까지 닿는지 확인해요.", "좁은 골목이나 막다른 길에서 주변을 살피며 침착하게 돌아 나올 수 있어요."], "urban": ["신호등과 횡단보도, 굽은 길이 있는 도로를 주행합니다. 주차된 차 사이로 나오는 어린이, 휴대폰을 보는 보행자처럼 실제로 헷갈리는 상황을 만나요.", "신호와 보행자를 먼저 살피고 양보하는 습관을 익혀요."], "curvebrake": ["물에 젖어 미끄러운 굽은 길을 달리며 감속과 제동을 해 봅니다. 속도를 줄이지 않으면 차가 어떻게 밀리는지 직접 느껴요.", "빗길과 눈길에서 굽은 길에 들어가기 전에 왜 먼저 속도를 줄여야 하는지 알게 돼요."], "linebrake": ["직선 구간에서 속도를 낸 뒤 힘껏 브레이크를 밟아 멈춥니다. 사이드브레이크로 멈추는 방법과 페달을 잘못 밟는 상황도 다뤄요.", "급할 때 망설이지 않고 브레이크를 밟고, 필요한 안전거리를 몸으로 익혀요."], "avoid": ["주행하다가 갑자기 나타난 위험을 보고 피합니다. 위험을 알아챈 뒤 브레이크가 걸리기까지 차가 얼마나 나아가는지(공주거리)도 확인해요.", "한눈팔거나 피곤할 때 반응이 늦으면 얼마나 위험한지 알게 돼요."], "slalom": ["일정한 간격으로 놓인 라바콘 사이를 좌우로 빠져나갑니다. 핸들을 돌리는 양과 시점에 따라 차가 어떻게 움직이는지 느껴요.", "차폭과 차 길이를 가늠하는 감각, 부드러운 핸들 조작을 익혀요."], "belt": ["안전벨트가 왜 필요한지 몸으로 느껴 보고, 시트와 핸들 위치를 내 몸에 맞게 맞춰 봅니다.", "가까운 거리도 벨트를 매고 바른 자세로 출발하는 습관을 만들어요."], "theory": ["교통법규와 실제 사고사례, 자동차 구조를 배웁니다.", "사고가 왜 일어나는지 이해하고 예방법을 알게 돼요."]},
       badge:"한국교통안전공단 X AI", sub:"나의 운전 유형을 알아보세요",
       desc:"14가지 상황별 질문을 통해<br>AI가 당신의 운전 성향을 정밀 분석합니다",
       courseLabel:"📋 수강 중인 교육과정을 선택해주세요", coursePlaceholder:"-- 교육과정 선택 --",
@@ -315,6 +385,35 @@
       }
     },
     en: {
+      statOpen:"📊 See my type's statistics",
+      statClose:"Hide statistics",
+      statLoading:"Loading statistics",
+      statErr:"We couldn't load the statistics. Please try again shortly.",
+      statFew:"There aren't enough responses to show statistics yet.",
+      statHead:"<b>{p} out of 100</b> trainees<br>share your type",
+      statRank1:"The most common of 7 types", statRank:"No. {r} most common of 7 types",
+      statAge:"In the {a} age group, <b>{p} out of 100</b> are this type",
+      statTypes:"Share of each type",
+      statMe:"You",
+      statHabit:"Answers your type often chose",
+      statNoHabit:"Hardly anyone of this type chose a risky answer.",
+      statChoice:"Courses your type signed up for",
+      statBase:"Based on {n} trainees tested since {d}. It contains nothing that identifies a person.",
+      statHabits:["Goes through on yellow", "Overtakes when frustrated", "Speeds up on empty roads", "Keeps driving when sleepy", "Doesn't slow down in rain", "Stops anywhere if it's quick", "Enters intersections first", "Trusts their own driving skill", "Looks at the phone while driving", "", "Keeps going when tired", "Misses the road while talking or using navigation", "Follows too closely", "Skips the belt or good posture on short trips"],
+      privacyNote:"Your result and chosen course are saved with your training ID, and your professor uses them for safety coaching.",
+      pickGuide:"Read your result, then choose the one course you most want to try.",
+      moreOpen:"See details",
+      moreClose:"Close",
+      howTitle:"What you will do",
+      learnTitle:"What you will gain",
+      applyNone:"Choose one course",
+      applyBtn:"Sign up for this course",
+      applySaving:"Saving",
+      applyDone:"Signed up",
+      applyChange:"Change to this course",
+      applyOk:"You're signed up. Tap another course to change it.",
+      applyErr:"It wasn't saved. Check your connection and tap again.",
+      courseMore:{"direction": ["Drive into a tight space marked with cones, turn the car around and drive out, checking how far each corner of the car reaches.", "Turn around calmly in narrow alleys and dead ends while checking your surroundings."], "urban": ["Drive a road with traffic lights, crosswalks and curves, and meet confusing situations such as a child stepping out between parked cars or a pedestrian looking at a phone.", "Build the habit of checking signals and pedestrians first, and yielding."], "curvebrake": ["Slow down and brake on a wet, slippery curve, and feel how the car slides when you don't reduce speed.", "Understand why you slow down before a curve in rain or snow."], "linebrake": ["Pick up speed on a straight, then brake as hard as you can. You also cover stopping with the parking brake and pressing the wrong pedal.", "Brake without hesitation in an emergency and feel how much following distance you need."], "avoid": ["React to a sudden hazard while driving, and see how far the car travels before the brakes take hold.", "See how dangerous a late reaction is when you are distracted or tired."], "slalom": ["Weave left and right through evenly spaced cones, and feel how the car answers your steering.", "Gain a sense of your car's width and length, and steer smoothly."], "belt": ["Feel why the seatbelt matters, and set the seat and steering wheel to fit your body.", "Build the habit of belting up and sitting properly, even for short trips."], "theory": ["Learn traffic laws, real accident cases and how a vehicle is built.", "Understand why accidents happen and how to prevent them."]},
       badge:"Korea Transportation Safety Authority × AI", sub:"Discover Your Driver Type",
       desc:"Through 14 situational questions,<br>AI analyzes your driving tendencies in detail",
       courseLabel:"📋 Please select your training course", coursePlaceholder:"-- Select training course --",
@@ -371,6 +470,35 @@
       }
     },
     zh: {
+      statOpen:"📊 查看我的类型统计",
+      statClose:"收起统计",
+      statLoading:"正在加载统计",
+      statErr:"无法加载统计，请稍后重试。",
+      statFew:"目前的回答数量还不足以显示统计。",
+      statHead:"每100名学员中有<b>{p}名</b><br>与您类型相同",
+      statRank1:"在7种类型中最多", statRank:"在7种类型中排第{r}位",
+      statAge:"{a}学员中，每100名有<b>{p}名</b>属于此类型",
+      statTypes:"各类型比例",
+      statMe:"我",
+      statHabit:"同类型常选的回答",
+      statNoHabit:"此类型几乎没有人选择需要注意的回答。",
+      statChoice:"同类型申请的课程",
+      statBase:"基于{d}起参加诊断的{n}名学员的回答，不含可识别个人的信息。",
+      statHabits:["黄灯时倾向于通过", "不耐烦时会超车", "路空时会加速", "困了也继续开", "雨天不减速", "短时间就随意停车", "路口抢先进入", "相信自己的驾驶技术", "开车时看手机", "", "疲劳也继续开", "聊天或操作导航时忽略前方", "跟车过近", "短途时忽视安全带或坐姿"],
+      privacyNote:"诊断结果和所选课程将与培训编号一起保存，供负责教授用于安全指导。",
+      pickGuide:"请阅读结果，选择一个您最想体验的课程。",
+      moreOpen:"查看详情",
+      moreClose:"收起",
+      howTitle:"体验内容",
+      learnTitle:"您的收获",
+      applyNone:"请选择一个课程",
+      applyBtn:"申请此课程",
+      applySaving:"正在保存",
+      applyDone:"申请完成",
+      applyChange:"更改为此课程",
+      applyOk:"已申请。点击其他课程即可更改。",
+      applyErr:"保存失败。请检查网络后重试。",
+      courseMore:{"direction": ["驶入用锥桶围成的狭窄空间，掉头后驶出，并确认车辆前后角的位置。", "在窄巷或死胡同中也能观察周围、从容掉头。"], "urban": ["在有信号灯、人行横道和弯道的道路上行驶，体验儿童从停放车辆之间走出、行人看手机等容易混淆的情况。", "养成先观察信号和行人并礼让的习惯。"], "curvebrake": ["在湿滑的弯道上减速和制动，亲身感受不减速时车辆如何侧滑。", "了解雨雪天入弯前为什么要先减速。"], "linebrake": ["在直线路段加速后全力制动，并学习用手刹停车以及踩错踏板的情况。", "紧急时能果断制动，并亲身了解所需的安全距离。"], "avoid": ["行驶中避开突然出现的危险，并确认从发现危险到制动生效前车辆行驶的距离。", "了解分心或疲劳时反应迟缓有多危险。"], "slalom": ["在等距摆放的锥桶之间左右穿行，感受转向与车辆动作的关系。", "掌握车宽车长感，学会平稳转向。"], "belt": ["亲身感受安全带的重要性，并调整座椅和方向盘到合适位置。", "即使短途也养成系好安全带、端正坐姿的习惯。"], "theory": ["学习交通法规、真实事故案例和汽车构造。", "了解事故原因和预防方法。"]},
       badge:"韩国交通安全公团 × AI", sub:"了解您的驾驶类型",
       desc:"通过14道情景问题<br>AI将精细分析您的驾驶倾向",
       courseLabel:"📋 请选择您所参加的培训课程", coursePlaceholder:"-- 请选择培训课程 --",
@@ -442,7 +570,15 @@
 
   // ===== 상태 =====
   var currentLang = "ko";
-  var selectedCourseIdx = -1;
+  // 교수 대시보드의 QR로 들어오면 주소에 과정 번호(?c=0~11)가 붙어 과정이 자동으로 고정됨
+  var lockedCourseIdx = (function(){
+    var m = /[?&]c=(\d{1,2})(?:&|$)/.exec(location.search);
+    return m && +m[1] < courseOptionKeys.length ? +m[1] : -1;
+  })();
+  var selectedCourseIdx = lockedCourseIdx;
+  var lastPayload = null;   // 희망 코스 저장 때 함께 보내는 진단 기록
+  var statKey = "", statData = null;   // 내 유형 통계
+  var pickedKey = "", appliedKey = "", applying = false;
   var current = 0;
   var scores = {};
   var answers = [];
@@ -492,6 +628,7 @@
     var t = T();
     var prevIdx = selectedCourseIdx;
     sel.innerHTML = "";
+    sel.disabled = lockedCourseIdx >= 0;
     var ph = document.createElement("option");
     ph.value = ""; ph.disabled = true; ph.selected = (prevIdx === -1);
     ph.textContent = t.coursePlaceholder;
@@ -516,7 +653,9 @@
     document.getElementById("txtDesc").innerHTML = t.desc;
     document.getElementById("txtCourseLabel").textContent = t.courseLabel;
     document.getElementById("txtEduLabel").textContent = t.eduLabel;
-    document.getElementById("txtNotice").textContent = t.notice;
+    document.getElementById("txtNotice").textContent = t.notice + " · v11.1";
+    document.getElementById("txtPrivacy").textContent = t.privacyNote;
+    document.getElementById("txtPickGuide").textContent = t.pickGuide;
     document.getElementById("txtFooter").innerHTML = t.footer;
     buildCourseSelect();
     checkReady();
@@ -719,15 +858,8 @@
     }
     document.getElementById("rTraits").innerHTML = traitsHtml;
 
-    var coursesHtml = "";
-    for (var j=0;j<sortedCourseKeys.length;j++) {
-      var ck = sortedCourseKeys[j];
-      var cDisp = t.courses[ck];
-      coursesHtml += '<div class="course-item"><div class="course-num">' + (j+1) +
-        '</div><span><strong>' + cDisp.name + '</strong><br><small style="color:#666;font-size:13px;">' +
-        cDisp.desc + '</small></span></div>';
-    }
-    document.getElementById("rCourses").innerHTML = coursesHtml;
+    renderPicks(sortedCourseKeys);
+    statKey = topKey; statData = null; toggleStat(false);
 
     var imgWrap = document.getElementById("rImgWrap");
     var imgSrc = typeImg[topKey];
@@ -738,21 +870,131 @@
       imgWrap.innerHTML = '<div style="background:#e8eeff;border:2px dashed #99b0e8;border-radius:20px;padding:28px;color:#5570aa;font-size:14px;text-align:center;">' + t.imgPreparing + '</div>';
     }
 
-    var firstKey = sortedCourseKeys[0];
-    var firstDisp = t.courses[firstKey];
-    var firstVideo = courseVideo[firstKey];
-    document.getElementById("rVideoTitle").textContent = "📹 " + firstDisp.name + t.videoSuffix;
-    var vWrap = document.getElementById("videoWrap");
-    if (firstVideo) {
-      vWrap.innerHTML = '<video controls playsinline style="width:100%;border-radius:12px;" src="' + firstVideo + '"></video>';
-    } else {
-      vWrap.innerHTML = '<div style="background:#e8eeff;border:2px dashed #99b0e8;border-radius:12px;padding:32px 20px;text-align:center;color:#5570aa;"><div style="font-size:36px;margin-bottom:8px;">🎬</div><div style="font-weight:700;font-size:14px;margin-bottom:4px;">' + firstDisp.name + '</div><div style="font-size:12px;color:#889;">' + t.videoPreparing + '</div></div>';
-    }
-
     // 시트 저장은 항상 한국어 canonical 값으로 (분석 일관성 유지)
     var courseNamesKo = sortedCourseKeys.map(function(k){ return tKo.courses[k].name; }).join(" > ");
     saveResult(typeKo.name, typeKo.tag, courseNamesKo);
     show("result");
+  }
+
+  // ===== 내 유형 통계 =====
+  // 보기 중 '주의'에 해당하는 답(1). 교수 대시보드 기준표와 같고, 음주운전 문항은 통계에서 제외
+  var STAT_RISK = [[0,1,1,1],[0,0,1,1],[0,1,0,1],[0,1,1,1],[0,0,1,1],[0,1,1,1],[0,1,0,1],[0,1,1,1],[0,0,1,1],[0,0,0,0],[0,1,1,1],[0,1,1,1],[0,1,1,1],[0,1,1,1]];
+
+  function toggleStat(open) {
+    var card = document.getElementById("statCard"), btn = document.getElementById("btnStat"), t = T();
+    card.hidden = !open;
+    btn.textContent = open ? t.statClose : t.statOpen;
+    btn.setAttribute("aria-expanded", String(open));
+    if (!open) return;
+    if (statData) { drawStat(); return; }
+    card.innerHTML = '<p>' + t.statLoading + '</p>';
+    var pay = lastPayload;
+    fetch(SHEET_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body:JSON.stringify({ type:"stats", result:pay.result, age:pay.age }) })
+      .then(function(r){ return r.json(); })
+      .then(function(d){ if (!d || !d.ok) throw new Error("stats"); if (lastPayload === pay) { statData = d; drawStat(); } })
+      .catch(function(){ if (lastPayload === pay && !statData) card.innerHTML = '<p>' + t.statErr + '</p>'; });
+  }
+
+  function drawStat() {
+    var card = document.getElementById("statCard"), d = statData, t = T(), ko = i18n.ko;
+    if (card.hidden || !d) return;
+    if (!d.mine) { card.innerHTML = '<p>' + t.statFew + '</p>'; return; }
+    function per(a, b) { return Math.round(a / b * 100); }
+    function put(s, o) { return s.replace(/\{(\w+)\}/g, function(_, k){ return o[k]; }); }
+    function row(name, p, max, me) {
+      return '<div class="stat-row' + (me ? ' me' : '') + '"><div><span>' + name + (me === 2 ? '<span class="stat-me">' + t.statMe + '</span>' : '') + '</span><span>' + p + '%</span></div><i style="width:' + (max ? p / max * 100 : 0) + '%"></i></div>';
+    }
+    var list = typeKeys.map(function(k){ return { k:k, c:d.types[ko.types[k].name] || 0 }; }).sort(function(a, b){ return b.c - a.c; });
+    var rank = list.filter(function(x){ return x.c > d.mine; }).length + 1;
+    var h = '<p class="stat-head">' + put(t.statHead, { p:Math.max(1, per(d.mine, d.n)) }) + '</p><p class="stat-sub">' + (rank === 1 ? t.statRank1 : put(t.statRank, { r:rank })) + '</p>';
+    if (d.age && per(d.age.mine, d.age.n) > 0) h += '<p class="stat-sub">' + put(t.statAge, { a:t.ageOptions[ageIdx], p:per(d.age.mine, d.age.n) }) + '</p>';
+    h += '<p class="stat-sec">' + t.statTypes + '</p>' + list.map(function(x){ return row(t.types[x.k].name, per(x.c, d.n), per(list[0].c, d.n), x.k === statKey ? 2 : 0); }).join("");
+    if (d.ans) {
+      // 전체 교육생보다 두드러지게 많이 고른 답 3개
+      var hb = STAT_RISK.map(function(r, q){
+        function rate(c, n) { return r.reduce(function(s, v, i){ return s + (v ? c[q][i] : 0); }, 0) / n; }
+        var m = rate(d.ans, d.mine); return { q:q, m:m, up:m - rate(d.all, d.n) };
+      }).filter(function(x){ return x.m >= 0.2; }).sort(function(a, b){ return b.up - a.up; }).slice(0, 3).sort(function(a, b){ return b.m - a.m; });
+      h += '<p class="stat-sec">' + t.statHabit + '</p>' + (hb.length ? hb.map(function(x){ return row(t.statHabits[x.q], Math.round(x.m * 100), 100, 1); }).join("") : '<p class="stat-sub">' + t.statNoHabit + '</p>');
+    }
+    // 다른 사람의 선택에 끌려가지 않도록 코스를 신청한 뒤에만 보여줌
+    if (d.choice && appliedKey) {
+      var cs = courseKeys.map(function(k){ return { k:k, c:d.choice[ko.courses[k].name] || 0 }; }).filter(function(x){ return x.c; }).sort(function(a, b){ return b.c - a.c; });
+      var sum = cs.reduce(function(s, x){ return s + x.c; }, 0);
+      h += '<p class="stat-sec">' + t.statChoice + '</p>' + cs.slice(0, 3).map(function(x){ return row(t.courses[x.k].name, per(x.c, sum), per(cs[0].c, sum), x.k === appliedKey ? 2 : 0); }).join("");
+    }
+    card.innerHTML = h + '<p class="stat-base">' + put(t.statBase, { n:d.n, d:d.from.replace(/-/g, ".") }) + '</p>';
+  }
+
+  // ===== 체험 희망 코스 고르기 =====
+  function renderPicks(keys) {
+    var t = T(), box = document.getElementById("rCourses");
+    pickedKey = ""; appliedKey = ""; applying = false;
+    box.innerHTML = keys.map(function(k, i){
+      var c = t.courses[k], m = t.courseMore[k];
+      return '<div class="pick" data-k="' + k + '">' +
+        '<button type="button" class="pick-main" role="radio" aria-checked="false"><span class="course-num">' + (i+1) + '</span>' +
+        '<span class="pick-txt"><span class="pick-name">' + c.name + '</span><span class="pick-desc">' + c.desc + '</span></span>' +
+        '<span class="pick-mark" aria-hidden="true">✓</span></button>' +
+        '<button type="button" class="pick-more" aria-expanded="false">' + t.moreOpen + '</button>' +
+        '<div class="pick-detail"><dl><dt>' + t.howTitle + '</dt><dd>' + m[0] + '</dd><dt>' + t.learnTitle + '</dt><dd>' + m[1] + '</dd></dl>' +
+        '<div class="pick-video"></div></div></div>';
+    }).join("");
+    box.querySelectorAll(".pick").forEach(function(el){
+      var k = el.getAttribute("data-k");
+      el.querySelector(".pick-main").addEventListener("click", function(){
+        if (applying) return;
+        pickedKey = k; updatePicks();
+      });
+      el.querySelector(".pick-more").addEventListener("click", function(){
+        var open = el.classList.toggle("open");
+        this.textContent = open ? t.moreClose : t.moreOpen;
+        this.setAttribute("aria-expanded", String(open));
+        var v = el.querySelector(".pick-video");
+        // 영상은 펼쳤을 때만 불러와 데이터 사용을 줄임
+        if (open && !v.innerHTML && courseVideo[k]) v.innerHTML = '<video controls playsinline preload="metadata" src="' + courseVideo[k] + '"></video>';
+        if (!open && v.firstChild) v.firstChild.pause();
+      });
+    });
+    setPickStatus("", "");
+    updatePicks();
+  }
+
+  function setPickStatus(cls, text) {
+    var el = document.getElementById("pickStatus");
+    el.className = "pick-status " + cls;
+    el.textContent = text;
+  }
+
+  function updatePicks() {
+    var t = T(), btn = document.getElementById("btnApply");
+    document.querySelectorAll("#rCourses .pick").forEach(function(el){
+      var on = el.getAttribute("data-k") === pickedKey;
+      el.classList.toggle("on", on);
+      el.querySelector(".pick-main").setAttribute("aria-checked", String(on));
+    });
+    btn.disabled = applying || !pickedKey || pickedKey === appliedKey;
+    btn.textContent = applying ? t.applySaving : !pickedKey ? t.applyNone : pickedKey === appliedKey ? t.applyDone : appliedKey ? t.applyChange : t.applyBtn;
+  }
+
+  function applyCourse() {
+    if (applying || !pickedKey || !lastPayload) return;
+    var t = T(), key = pickedKey, forId = lastPayload.id;
+    var body = { type:"choice", choice:i18n.ko.courses[key].name };
+    for (var p in lastPayload) body[p] = lastPayload[p];
+    applying = true; setPickStatus("", ""); updatePicks();
+    // text/plain 으로 보내야 Apps Script 의 저장 결과를 읽을 수 있음
+    fetch(SHEET_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body:JSON.stringify(body) })
+      .then(function(r){ return r.json(); })
+      .then(function(r){ if (!r || !r.ok) throw new Error("save"); done(true); })
+      .catch(function(){ done(false); });
+    function done(ok) {
+      if (!lastPayload || lastPayload.id !== forId) return;
+      applying = false;
+      if (ok) { appliedKey = key; drawStat(); }
+      setPickStatus(ok ? "ok" : "err", ok ? t.applyOk : t.applyErr);
+      updatePicks();
+    }
   }
 
   function saveResult(resultNameKo, resultTagKo, recommendedKo) {
@@ -760,7 +1002,8 @@
     var courseNameKo = selectedCourseIdx >= 0 ? courseOptionKeys[selectedCourseIdx] : "";
     var ageKo = ageIdx >= 0 ? i18n.ko.ageOptions[ageIdx] : "";
     var genderKo = genderIdx >= 0 ? i18n.ko.genderOptions[genderIdx] : "";
-    var payload = {
+    var payload = lastPayload = {
+      id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
       course: courseNameKo,
       eduNum: eduNum,
       answers: answers,
@@ -781,7 +1024,9 @@
   }
 
   function restart() {
-    selectedCourseIdx = -1;
+    selectedCourseIdx = lockedCourseIdx;
+    lastPayload = null; applying = false;
+    document.getElementById("rCourses").innerHTML = "";
     ageIdx = -1;
     genderIdx = -1;
     careerText = "";
@@ -814,7 +1059,12 @@
       selectedCourseIdx = this.value === "" ? -1 : parseInt(this.value, 10);
       checkReady();
     });
-    document.getElementById("eduNum").addEventListener("input", checkReady);
+    document.getElementById("eduNum").addEventListener("input", function(){
+      this.value = this.value.replace(/\D/g, "").replace(/^0+/, "");   // "3번", "03"도 3으로 통일
+      checkReady();
+    });
+    document.getElementById("btnApply").addEventListener("click", applyCourse);
+    document.getElementById("btnStat").addEventListener("click", function(){ toggleStat(document.getElementById("statCard").hidden); });
     document.getElementById("btnStart").addEventListener("click", tryStart);
     document.getElementById("btnRetry").addEventListener("click", restart);
     document.getElementById("btnShare").addEventListener("click", shareResult);
